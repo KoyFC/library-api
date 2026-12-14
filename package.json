@@ -17,6 +17,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "node --conditions=development --env-file=.env --watch --import tsx src/index.ts",
+    "db:init": "node --conditions=development --env-file=.env --import tsx src/utils/db-init.ts",
     "check": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js"
@@ -47,6 +48,10 @@
     "#routes/*": {
       "development": "./src/routes/*",
       "default": "./dist/routes/*"
+    },
+    "#contexts/*": {
+      "development": "./src/contexts/*",
+      "default": "./dist/contexts/*"
     }
   }
 }
