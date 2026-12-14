@@ -16,7 +16,7 @@
   "main": "dist/index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "node --env-file=.env --watch --import tsx src/index.ts",
+    "dev": "node --conditions=development --env-file=.env --watch --import tsx src/index.ts",
     "check": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file=.env dist/index.js"
@@ -34,5 +34,19 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
+  },
+  "imports": {
+    "#utils/*": {
+      "development": "./src/utils/*",
+      "default": "./dist/utils/*"
+    },
+    "#middlewares/*": {
+      "development": "./src/middlewares/*",
+      "default": "./dist/middlewares/*"
+    },
+    "#routes/*": {
+      "development": "./src/routes/*",
+      "default": "./dist/routes/*"
+    }
   }
 }
