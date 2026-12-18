@@ -10,3 +10,15 @@ CREATE TABLE IF NOT EXISTS items (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (available_copies BETWEEN 0 AND total_copies)
 );
+
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL,
+  password_hash text NOT NULL,
+  name text NOT NULL,
+  role text NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Emails are unique ignoring case
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (lower(email));
