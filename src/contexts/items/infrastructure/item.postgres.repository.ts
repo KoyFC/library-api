@@ -3,7 +3,7 @@ import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.ent
 import type { Repository } from "#contexts/shared/infrastructure/repository.contract.js";
 import { PostgresDatabaseSingleton } from "#utils/db.js";
 
-export class ItemPostgresRepository implements Repository<Item> {
+export class ItemPostgresRepository implements Repository<Item, NewItem, ItemFilters> {
   private db: IDatabase<unknown>;
 
   constructor() {
