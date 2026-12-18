@@ -14,3 +14,8 @@ export type PublicUser = Omit<User, "password_hash">;
 
 // The database generates id and created_at automatically
 export type NewUser = Omit<User, "id" | "created_at">;
+
+export function toPublicUser(user: User): PublicUser {
+  const { password_hash: _passwordHash, ...publicUser } = user;
+  return publicUser;
+}
