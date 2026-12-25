@@ -14,6 +14,8 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | Method | Route | Description |
 | --- | --- | --- |
 | GET | `/health` | Checks that the API and the database are up |
+| POST | `/auth/register` | Creates a member account (201) |
+| POST | `/auth/login` | Returns a token and the user |
 | GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available` |
 | GET | `/items/:id` | Gets one item |
 | POST | `/items` | Creates an item (201) |
@@ -41,21 +43,43 @@ Body for `POST` and `PUT`:
 
 `description` is optional. `available_copies` is optional too: on `POST` it defaults to `total_copies`, and on `PUT` the current value is kept. It can never be greater than `total_copies`.
 
-Errors come as `{ "message": "..." }`: 400 for invalid data, 404 if the item does not exist.
+Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token, 403 without permission, 404 if the item does not exist, 409 if the email is already registered.
+
+## Authentication
+
+Every `/items` route needs the token from `/auth/login`:
+
+```
+Authorization: Bearer <token>
+```
+
+Any logged-in user can read the catalog. `POST`, `PUT` and `DELETE` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Tokens last `JWT_EXPIRES_IN` (1 hour by default).
+
+Body for `/auth/register` (the password needs 8 to 128 characters):
+
+```json
+{ "email": "ana@example.com", "password": "at-least-8-characters", "name": "Ana" }
+```
+
+`/auth/login` takes `email` and `password`.
 
 ## Run it
 
 ```bash
 npm install
 cp .env.example .env
+npm run db:init
+npm run admin:create
 npm run dev
 ```
 
-Put your Supabase session pooler URI in `DATABASE_URI` (Connect > Session pooler).
+Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connect > Session pooler) and set `JWT_SECRET` in `.env`.
 
 ## Scripts
 
 - `npm run dev`: run with auto-restart
+- `npm run db:init`: create the tables
+- `npm run admin:create`: create an admin, or promote a registered user
 - `npm run check`: type-check
 - `npm run build`: compile to `dist/`
 - `npm start`: run the compiled code
