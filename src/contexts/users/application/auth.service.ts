@@ -38,6 +38,31 @@ export class AuthService {
     return toPublicUser(user);
   }
 
+  // Used by the admin:create script, never by the API.
+  // An email that is already registered is promoted and keeps its name and password.
+  async promoteToAdmin(email: string): Promise<PublicUser | null> {
+    const user = await this.userRepository.findByEmail(normalizeEmail(email));
+    if (!user) {
+      return null;
+    }
+
+    const updated = await this.userRepository.update(user.id, { role: "admin" });
+    return updated && toPublicUser(updated);
+  }
+
+  async createAdmin(input: RegisterInput): Promise<PublicUser> {
+    assertValidPassword(input.password);
+
+    const user = await this.userRepository.create({
+      email: normalizeEmail(input.email),
+      password_hash: await this.passwordHasher.hash(input.password),
+      name: input.name,
+      role: "admin",
+    });
+
+    return toPublicUser(user);
+  }
+
   async login(email: string, password: string): Promise<LoginResult> {
     const user = await this.userRepository.findByEmail(normalizeEmail(email));
 
