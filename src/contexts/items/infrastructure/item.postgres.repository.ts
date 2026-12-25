@@ -6,8 +6,8 @@ import { PostgresDatabaseSingleton } from "#utils/db.js";
 export class ItemPostgresRepository implements Repository<Item, NewItem, ItemFilters> {
   private db: IDatabase<unknown>;
 
-  constructor() {
-    this.db = PostgresDatabaseSingleton.getDB();
+  constructor(database?: IDatabase<unknown>) {
+    this.db = database || PostgresDatabaseSingleton.getDB();
   }
 
   findAll(filters: ItemFilters = {}): Promise<Item[]> {
