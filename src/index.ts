@@ -4,6 +4,7 @@ import { ItemService } from "#contexts/items/application/item.service.js";
 import { ItemPostgresRepository } from "#contexts/items/infrastructure/item.postgres.repository.js";
 import { AuthController } from "#contexts/users/application/auth.controller.js";
 import { AuthService } from "#contexts/users/application/auth.service.js";
+import { JwtAuthenticator } from "#contexts/users/application/jwt.authenticator.js";
 import { PasswordHasher } from "#contexts/users/application/password-hasher.js";
 import { TokenSigner } from "#contexts/users/application/token-signer.js";
 import { UserPostgresRepository } from "#contexts/users/infrastructure/user.postgres.repository.js";
@@ -30,8 +31,9 @@ const userRepository = new UserPostgresRepository();
 const tokenSigner = new TokenSigner(jwtSecret, jwtExpiresIn);
 const authService = new AuthService(userRepository, new PasswordHasher(), tokenSigner);
 const authController = new AuthController(authService);
+const authenticator = new JwtAuthenticator(userRepository, tokenSigner);
 
-createApp(app, { itemController, authController });
+createApp(app, { itemController, authController, authenticator });
 
 // On Vercel the exported app is wrapped in a serverless function,
 // so only open a port when running locally.
