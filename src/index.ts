@@ -31,10 +31,11 @@ const itemController = new ItemController(itemService);
 
 const userRepository = new UserPostgresRepository();
 const tokenSigner = new TokenSigner(jwtSecret, jwtExpiresIn);
-const authService = new AuthService(userRepository, new PasswordHasher(), tokenSigner);
+const passwordHasher = new PasswordHasher();
+const authService = new AuthService(userRepository, passwordHasher, tokenSigner);
 const authController = new AuthController(authService);
 const authenticator = new JwtAuthenticator(userRepository, tokenSigner);
-const userService = new UserService(userRepository);
+const userService = new UserService(userRepository, passwordHasher);
 const userController = new UserController(userService);
 
 createApp(app, { itemController, authController, userController, authenticator });

@@ -24,7 +24,8 @@ export class AuthService {
     private tokenSigner: TokenSigner,
   ) {}
 
-  // Anyone who registers is a member. Admins are created with the admin:create script.
+  // Anyone who registers is a member
+  // Admins are created with the admin:create script or by another admin (POST /users)
   async register(input: RegisterInput): Promise<PublicUser> {
     assertValidPassword(input.password);
 

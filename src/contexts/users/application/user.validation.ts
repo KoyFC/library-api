@@ -1,4 +1,5 @@
 import { isValidEmail } from "#contexts/users/domain/email.js";
+import type { UserRole } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
 
 // Shared by the auth and user controllers, so both check the fields the same way
@@ -31,4 +32,11 @@ export function parseName(value: unknown): string {
     throw new HttpError(400, `name must be a non-empty string of up to ${MAX_NAME_LENGTH} characters`);
   }
   return value.trim();
+}
+
+export function parseRole(value: unknown): UserRole {
+  if (value !== "member" && value !== "admin") {
+    throw new HttpError(400, "role must be 'member' or 'admin'");
+  }
+  return value;
 }

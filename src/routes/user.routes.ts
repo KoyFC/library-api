@@ -17,6 +17,7 @@ export function userRoutes(userController: UserController, authenticator: Authen
 
   router.get("/", (req, res) => userController.findAll(req, res));
   router.get("/:id", (req, res) => userController.findById(req, res));
+  router.post("/", (req, res) => userController.create(req, res));
 
   return router;
 }
