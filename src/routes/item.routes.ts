@@ -1,13 +1,14 @@
-import { type RequestHandler, Router } from "express";
+import { Router } from "express";
 import type { ItemController } from "#contexts/items/application/item.controller.js";
-import { requireRole } from "#middlewares/auth.middleware.js";
+import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
+import { requireAuth, requireRole } from "#middlewares/auth.middleware.js";
 
-export function itemRoutes(itemController: ItemController, authenticate: RequestHandler) {
+export function itemRoutes(itemController: ItemController, authenticator: Authenticator) {
   const router = Router();
   const adminOnly = requireRole("admin");
 
   // Every route needs a logged-in user. Only admins can change the catalog.
-  router.use(authenticate);
+  router.use(requireAuth(authenticator));
 
   // Lambdas so the controller methods keep their `this`
   router.get("/", (req, res) => itemController.findAll(req, res));
