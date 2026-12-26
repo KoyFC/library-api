@@ -9,6 +9,14 @@ Backend for a library that lends books and videogames. The frontend is [library-
 - Admins manage the catalog, the stock and the users.
 - The catalog can be searched and filtered by type (book or game) and availability.
 
+## Next steps
+
+In this order:
+
+1. **CORS**, so [library-web](https://github.com/KoyFC/library-web) can call the API from the browser.
+2. **Refresh token and logout**, so the session doesn't end after an hour. The role keeps being read from the database on each request.
+3. **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
+
 ## Endpoints
 
 | Method | Route | Description |
