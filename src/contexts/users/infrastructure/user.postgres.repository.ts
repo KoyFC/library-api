@@ -5,6 +5,7 @@ import type { UserRepository } from "#contexts/users/infrastructure/user.reposit
 import { PostgresDatabaseSingleton } from "#utils/db.js";
 
 const UNIQUE_VIOLATION = "23505";
+const UPDATABLE_COLUMNS = ["email", "password_hash", "name", "role"] as const;
 
 function isUniqueViolation(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION;
@@ -46,24 +47,19 @@ export class UserPostgresRepository implements UserRepository {
     }
   }
 
+  // Only the sent fields are written, so two updates at once don't undo each other
   async update(id: string, entity: Partial<NewUser>): Promise<User | null> {
-    const existing = await this.findById(id);
-    if (!existing) {
-      return null;
+    // Column names come from this list, never from the client
+    const columns = UPDATABLE_COLUMNS.filter((column) => entity[column] !== undefined);
+    if (columns.length === 0) {
+      return this.findById(id);
     }
-
-    const user: User = { ...existing, ...entity, id };
+    const assignments = columns.map((column) => `${column} = $<${column}>`).join(", ");
 
     try {
       return await this.db.oneOrNone<User>(
-        `UPDATE users
-         SET email = $<email>,
-          password_hash = $<password_hash>,
-          name = $<name>,
-          role = $<role>
-         WHERE id = $<id>
-         RETURNING *`,
-        user,
+        `UPDATE users SET ${assignments} WHERE id = $<id> RETURNING *`,
+        { ...entity, id },
       );
     } catch (error) {
       if (isUniqueViolation(error)) {
