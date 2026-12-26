@@ -13,9 +13,8 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 In this order:
 
-1. **CORS**, so [library-web](https://github.com/KoyFC/library-web) can call the API from the browser.
-2. **Refresh token and logout**, so the session doesn't end after an hour. The role keeps being read from the database on each request.
-3. **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
+1. **Refresh token and logout**, so the session doesn't end after an hour. The role keeps being read from the database on each request.
+2. **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
 
 ## Endpoints
 
@@ -88,6 +87,18 @@ Body for `/auth/register` (the password needs 8 to 128 characters):
 
 `/auth/login` takes `email` and `password`.
 
+## CORS
+
+Browsers only let a website read the API's responses if its origin is in `CORS_ORIGINS`. Separate several origins with commas:
+
+```
+CORS_ORIGINS=http://localhost:4200,https://library.example.com
+```
+
+An origin is only the protocol, host and port, with no slash at the end. The API doesn't start if the variable is missing or has an invalid origin.
+
+CORS only affects browsers, so tools like Bruno work from anywhere. It doesn't replace authentication.
+
 ## Run it
 
 ```bash
@@ -98,7 +109,7 @@ npm run admin:create
 npm run dev
 ```
 
-Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connect > Session pooler) and set `JWT_SECRET` in `.env`.
+Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connect > Session pooler) and set `JWT_SECRET` in `.env`. `CORS_ORIGINS` already allows library-web's development server.
 
 ## Scripts
 
