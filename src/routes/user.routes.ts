@@ -11,6 +11,7 @@ export function userRoutes(userController: UserController, authenticator: Authen
 
   // Lambdas so the controller methods keep their `this`
   router.get("/", (req, res) => userController.findAll(req, res));
+  router.get("/:id", (req, res) => userController.findById(req, res));
 
   return router;
 }
