@@ -18,15 +18,15 @@ type Dependencies = {
   allowedOrigins: string[];
 };
 
-export function createApp(app: Express, { itemController, authController, userController, authenticator, allowedOrigins }: Dependencies) {
+export function createApp(app: Express, deps: Dependencies) {
   // Goes first so error responses also carry the CORS headers
-  app.use(corsMiddleware(allowedOrigins));
+  app.use(corsMiddleware(deps.allowedOrigins));
   app.use(json());
 
   app.use("/health", healthRoutes());
-  app.use("/auth", authRoutes(authController));
-  app.use("/items", itemRoutes(itemController, authenticator));
-  app.use("/users", userRoutes(userController, authenticator));
+  app.use("/auth", authRoutes(deps.authController));
+  app.use("/items", itemRoutes(deps.itemController, deps.authenticator));
+  app.use("/users", userRoutes(deps.userController, deps.authenticator));
 
   app.use(errorMiddleware);
 
