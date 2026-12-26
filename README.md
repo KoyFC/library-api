@@ -6,7 +6,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 - Members can browse the catalog, see if an item has copies left, and borrow it.
 - Members can see what they have borrowed and return their own items.
-- Admins manage the catalog and the stock.
+- Admins manage the catalog, the stock and the users.
 - The catalog can be searched and filtered by type (book or game) and availability.
 
 ## Endpoints
@@ -21,6 +21,11 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/items` | Creates an item (201) |
 | PUT | `/items/:id` | Replaces an item |
 | DELETE | `/items/:id` | Deletes an item (204) |
+| GET | `/users/me` | Gets your own user |
+| GET | `/users` | Lists the users (admin) |
+| GET | `/users/:id` | Gets one user (admin) |
+| POST | `/users` | Creates a member or an admin (admin, 201) |
+| PATCH | `/users/:id` | Updates the fields you send (admin) |
 
 Filters for `GET /items`:
 
@@ -28,7 +33,7 @@ Filters for `GET /items`:
 - `type`: `book` or `game`.
 - `available`: `true` to show only items with copies left.
 
-Body for `POST` and `PUT`:
+Body for `POST /items` and `PUT /items/:id`:
 
 ```json
 {
@@ -43,17 +48,29 @@ Body for `POST` and `PUT`:
 
 `description` is optional. `available_copies` is optional too: on `POST` it defaults to `total_copies`, and on `PUT` the current value is kept. It can never be greater than `total_copies`.
 
-Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token, 403 without permission, 404 if the item does not exist, 409 if the email is already registered.
+Body for `POST /users`:
+
+```json
+{ "email": "ana@example.com", "password": "at-least-8-characters", "name": "Ana", "role": "member" }
+```
+
+`role` is `member` or `admin`, and defaults to `member`.
+
+`PATCH /users/:id` takes any of `email`, `password`, `name` and `role`, at least one. Other fields are ignored. An admin can't change their own role (403). Changing a password doesn't end that user's sessions: their tokens work until they expire.
+
+No user response includes the password hash.
+
+Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token, 403 without permission, 404 if the item or user does not exist, 409 if the email is already registered.
 
 ## Authentication
 
-Every `/items` route needs the token from `/auth/login`:
+Every `/items` and `/users` route needs the token from `/auth/login`:
 
 ```
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog. `POST`, `PUT` and `DELETE` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Tokens last `JWT_EXPIRES_IN` (1 hour by default).
+Any logged-in user can read the catalog and `/users/me`. Changing the catalog and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Tokens last `JWT_EXPIRES_IN` (1 hour by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
