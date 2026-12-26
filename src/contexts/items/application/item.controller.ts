@@ -3,8 +3,8 @@ import type { ItemService, UpdateItemInput } from "#contexts/items/application/i
 import type { ItemFilters, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
 import { InvalidStockError, ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import { HttpError } from "#utils/http-error.js";
+import { parseId } from "#utils/parse-id.js";
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class ItemController {
   constructor(private itemService: ItemService) {}
@@ -69,13 +69,6 @@ function isItemType(value: unknown): value is ItemType {
 }
 
 // Postgres fails with a 500 if the uuid column gets a malformed id, so we check it first
-function parseId(id: string): string {
-  if (!UUID_REGEX.test(id)) {
-    throw new HttpError(400, "id must be a valid uuid");
-  }
-  return id;
-}
-
 function parseFilters(query: Request["query"]): ItemFilters {
   const { search, type, available } = query;
   const filters: ItemFilters = {};
