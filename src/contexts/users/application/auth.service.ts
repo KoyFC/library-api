@@ -1,5 +1,5 @@
 import type { PasswordHasher } from "#contexts/users/application/password-hasher.js";
-import type { TokenSigner } from "#contexts/users/application/token-signer.js";
+import type { SessionService, SessionTokens } from "#contexts/users/application/session.service.js";
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
 import { type PublicUser, toPublicUser } from "#contexts/users/domain/user.entity.js";
@@ -12,16 +12,13 @@ export type RegisterInput = {
   name: string;
 };
 
-export type LoginResult = {
-  token: string;
-  user: PublicUser;
-};
+export type LoginResult = SessionTokens & { user: PublicUser };
 
 export class AuthService {
   constructor(
     private userRepository: UserRepository,
     private passwordHasher: PasswordHasher,
-    private tokenSigner: TokenSigner,
+    private sessionService: SessionService,
   ) {}
 
   // Anyone who registers is a member
@@ -76,7 +73,7 @@ export class AuthService {
     }
 
     return {
-      token: await this.tokenSigner.sign(user.id),
+      ...(await this.sessionService.start(user.id)),
       user: toPublicUser(user),
     };
   }

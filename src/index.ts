@@ -6,9 +6,11 @@ import { AuthController } from "#contexts/users/application/auth.controller.js";
 import { AuthService } from "#contexts/users/application/auth.service.js";
 import { JwtAuthenticator } from "#contexts/users/application/jwt.authenticator.js";
 import { PasswordHasher } from "#contexts/users/application/password-hasher.js";
+import { SessionService } from "#contexts/users/application/session.service.js";
 import { TokenSigner } from "#contexts/users/application/token-signer.js";
 import { UserController } from "#contexts/users/application/user.controller.js";
 import { UserService } from "#contexts/users/application/user.service.js";
+import { SessionPostgresRepository } from "#contexts/users/infrastructure/session.postgres.repository.js";
 import { UserPostgresRepository } from "#contexts/users/infrastructure/user.postgres.repository.js";
 import { createApp } from "#utils/create-app.js";
 import { parseOrigins } from "#utils/parse-origins.js";
@@ -22,7 +24,11 @@ const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret || jwtSecret.length < 32) {
   throw new Error("JWT_SECRET must be set and have at least 32 characters");
 }
-const jwtExpiresIn = process.env.JWT_EXPIRES_IN ?? "1h";
+const jwtExpiresIn = process.env.JWT_EXPIRES_IN ?? "15m";
+const refreshTokenDays = Number(process.env.REFRESH_TOKEN_DAYS ?? 7);
+if (!Number.isInteger(refreshTokenDays) || refreshTokenDays < 1 || refreshTokenDays > 365) {
+  throw new Error("REFRESH_TOKEN_DAYS must be an integer from 1 to 365");
+}
 const allowedOrigins = parseOrigins(process.env.CORS_ORIGINS);
 
 const app = express();
@@ -34,7 +40,9 @@ const itemController = new ItemController(itemService);
 const userRepository = new UserPostgresRepository();
 const tokenSigner = new TokenSigner(jwtSecret, jwtExpiresIn);
 const passwordHasher = new PasswordHasher();
-const authService = new AuthService(userRepository, passwordHasher, tokenSigner);
+const sessionRepository = new SessionPostgresRepository();
+const sessionService = new SessionService(sessionRepository, tokenSigner, refreshTokenDays);
+const authService = new AuthService(userRepository, passwordHasher, sessionService);
 const authController = new AuthController(authService);
 const authenticator = new JwtAuthenticator(userRepository, tokenSigner);
 const userService = new UserService(userRepository, passwordHasher);
