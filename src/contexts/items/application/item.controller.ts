@@ -5,7 +5,6 @@ import { InvalidStockError, ItemNotFoundError } from "#contexts/items/domain/ite
 import { HttpError } from "#utils/http-error.js";
 import { parseId } from "#utils/parse-id.js";
 
-
 export class ItemController {
   constructor(private itemService: ItemService) {}
 
@@ -68,7 +67,6 @@ function isItemType(value: unknown): value is ItemType {
   return value === "book" || value === "game";
 }
 
-// Postgres fails with a 500 if the uuid column gets a malformed id, so we check it first
 function parseFilters(query: Request["query"]): ItemFilters {
   const { search, type, available } = query;
   const filters: ItemFilters = {};
