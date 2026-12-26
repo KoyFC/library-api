@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { CreateUserInput, UserService } from "#contexts/users/application/user.service.js";
+import type { CreateUserInput, UpdateUserInput, UserService } from "#contexts/users/application/user.service.js";
 import {
   parseBodyObject,
   parseEmail,
@@ -7,11 +7,14 @@ import {
   parsePassword,
   parseRole,
 } from "#contexts/users/application/user.validation.js";
+import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import {
   EmailAlreadyExistsError,
   InvalidPasswordLengthError,
+  OwnRoleChangeError,
   UserNotFoundError,
 } from "#contexts/users/domain/user.errors.js";
+import { HttpError } from "#utils/http-error.js";
 import { parseId } from "#utils/parse-id.js";
 
 export class UserController {
@@ -48,6 +51,19 @@ export class UserController {
       handleServiceError(error, res);
     }
   }
+
+  async update(req: Request<{ id: string }>, res: Response) {
+    const id = parseId(req.params.id);
+    const input = parseUpdateBody(req.body);
+    const actor = res.locals.user as PublicUser;
+
+    try {
+      const user = await this.userService.update(id, input, actor.id);
+      res.json(user);
+    } catch (error) {
+      handleServiceError(error, res);
+    }
+  }
 }
 
 function parseCreateBody(body: unknown): CreateUserInput {
@@ -61,10 +77,30 @@ function parseCreateBody(body: unknown): CreateUserInput {
   };
 }
 
+// Copies only the fields we allow, and only if they were sent
+function parseUpdateBody(body: unknown): UpdateUserInput {
+  const data = parseBodyObject(body);
+  const input: UpdateUserInput = {};
+
+  if (data.email !== undefined) input.email = parseEmail(data.email);
+  if (data.password !== undefined) input.password = parsePassword(data.password);
+  if (data.name !== undefined) input.name = parseName(data.name);
+  if (data.role !== undefined) input.role = parseRole(data.role);
+
+  if (Object.keys(input).length === 0) {
+    throw new HttpError(400, "Send at least one of: email, password, name, role");
+  }
+  return input;
+}
+
 // Known errors get their status, anything else is rethrown and ends up as a 500
 function handleServiceError(error: unknown, res: Response): void {
   if (error instanceof UserNotFoundError) {
     res.status(404).json({ message: error.message });
+    return;
+  }
+  if (error instanceof OwnRoleChangeError) {
+    res.status(403).json({ message: error.message });
     return;
   }
   if (error instanceof EmailAlreadyExistsError) {

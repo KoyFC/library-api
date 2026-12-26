@@ -33,3 +33,10 @@ export class UserNotFoundError extends Error {
     this.name = "UserNotFoundError";
   }
 }
+
+export class OwnRoleChangeError extends Error {
+  constructor() {
+    super("You can't change your own role");
+    this.name = "OwnRoleChangeError";
+  }
+}

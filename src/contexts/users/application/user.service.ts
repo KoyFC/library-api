@@ -1,8 +1,8 @@
 import type { PasswordHasher } from "#contexts/users/application/password-hasher.js";
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
-import { type PublicUser, toPublicUser, type UserRole } from "#contexts/users/domain/user.entity.js";
-import { UserNotFoundError } from "#contexts/users/domain/user.errors.js";
+import { type NewUser, type PublicUser, toPublicUser, type UserRole } from "#contexts/users/domain/user.entity.js";
+import { OwnRoleChangeError, UserNotFoundError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 
 export type CreateUserInput = {
@@ -11,6 +11,9 @@ export type CreateUserInput = {
   name: string;
   role: UserRole;
 };
+
+// Every field is optional: only the ones present are changed
+export type UpdateUserInput = Partial<CreateUserInput>;
 
 // What an admin can do with users
 // Signup / login are in AuthService
@@ -44,5 +47,33 @@ export class UserService {
     });
 
     return toPublicUser(user);
+  }
+
+  // actorId is the admin who is making the change
+  async update(id: string, input: UpdateUserInput, actorId: string): Promise<PublicUser> {
+    const target = await this.findById(id);
+
+    // Compared with the stored id: the one in the URL could be written in uppercase
+    if (input.role !== undefined && input.role !== target.role && target.id === actorId) {
+      throw new OwnRoleChangeError();
+    }
+
+    // Separate so that the plain password never gets into changes and the email can be normalized
+    // Everything else (rest) is saved as it comes
+    const { password, email, ...rest } = input;
+    const changes: Partial<NewUser> = { ...rest };
+    if (email !== undefined) {
+      changes.email = normalizeEmail(email);
+    }
+    if (password !== undefined) {
+      assertValidPassword(password);
+      changes.password_hash = await this.passwordHasher.hash(password);
+    }
+
+    const updated = await this.userRepository.update(target.id, changes);
+    if (!updated) {
+      throw new UserNotFoundError(id);
+    }
+    return toPublicUser(updated);
   }
 }
