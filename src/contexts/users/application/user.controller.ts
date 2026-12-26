@@ -6,6 +6,11 @@ import { parseId } from "#utils/parse-id.js";
 export class UserController {
   constructor(private userService: UserService) {}
 
+  // requireAuth already loaded the user (without password_hash) from the token
+  me(_req: Request, res: Response) {
+    res.json(res.locals.user);
+  }
+
   async findAll(_req: Request, res: Response) {
     const users = await this.userService.findAll();
     res.json(users);

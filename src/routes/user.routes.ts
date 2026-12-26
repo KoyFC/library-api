@@ -6,10 +6,15 @@ import { requireAuth, requireRole } from "#middlewares/auth.middleware.js";
 export function userRoutes(userController: UserController, authenticator: Authenticator) {
   const router = Router();
 
-  // Every route here is for admins only
-  router.use(requireAuth(authenticator), requireRole("admin"));
+  router.use(requireAuth(authenticator));
 
   // Lambdas so the controller methods keep their `this`
+  // Any logged-in user. It goes before "/:id", or "me" would be read as an id.
+  router.get("/me", (req, res) => userController.me(req, res));
+
+  // Everything below is for admins only
+  router.use(requireRole("admin"));
+
   router.get("/", (req, res) => userController.findAll(req, res));
   router.get("/:id", (req, res) => userController.findById(req, res));
 
