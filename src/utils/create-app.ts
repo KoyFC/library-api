@@ -2,6 +2,7 @@ import type { ItemController } from "#contexts/items/application/item.controller
 import type { AuthController } from "#contexts/users/application/auth.controller.js";
 import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
 import type { UserController } from "#contexts/users/application/user.controller.js";
+import { corsMiddleware } from "#middlewares/cors.middleware.js";
 import { errorMiddleware } from "#middlewares/error.middleware.js";
 import { authRoutes } from "#routes/auth.routes.js";
 import { healthRoutes } from "#routes/health.routes.js";
@@ -14,9 +15,12 @@ type Dependencies = {
   authController: AuthController;
   userController: UserController;
   authenticator: Authenticator;
+  allowedOrigins: string[];
 };
 
-export function createApp(app: Express, { itemController, authController, userController, authenticator }: Dependencies) {
+export function createApp(app: Express, { itemController, authController, userController, authenticator, allowedOrigins }: Dependencies) {
+  // Goes first so error responses also carry the CORS headers
+  app.use(corsMiddleware(allowedOrigins));
   app.use(json());
 
   app.use("/health", healthRoutes());
