@@ -49,6 +49,12 @@ export class AuthController {
       handleServiceError(error, res);
     }
   }
+
+  // Always 204, so the answer doesn't reveal whether the token was valid
+  async logout(req: Request, res: Response) {
+    await this.sessionService.end(parseRefreshBody(req.body));
+    res.status(204).end();
+  }
 }
 
 function parseRegisterBody(body: unknown): RegisterInput {

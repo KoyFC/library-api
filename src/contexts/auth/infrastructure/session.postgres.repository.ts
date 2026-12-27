@@ -41,4 +41,12 @@ export class SessionPostgresRepository implements SessionRepository {
       (result) => result.rowCount > 0,
     );
   }
+
+  delete(id: string): Promise<boolean> {
+    return this.db.result(
+      "DELETE FROM sessions WHERE id = $1",
+      [id],
+      (result) => result.rowCount > 0,
+    );
+  }
 }

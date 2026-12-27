@@ -53,6 +53,14 @@ export class SessionService {
     return this.issueTokens(session, secret);
   }
 
+  // Only the session id is checked, so logging out works even with an old token
+  async end(refreshToken: string): Promise<void> {
+    const current = parseRefreshToken(refreshToken);
+    if (current) {
+      await this.sessionRepository.delete(current.sessionId);
+    }
+  }
+
   private nextExpiry(): Date {
     return new Date(Date.now() + this.refreshTokenDays * DAY_IN_MS);
   }

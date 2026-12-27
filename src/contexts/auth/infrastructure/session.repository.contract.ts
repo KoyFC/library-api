@@ -6,4 +6,5 @@ export interface SessionRepository {
   rotate(id: string, currentHash: string, next: SessionRotation): Promise<Session | null>;
   // Deletes the session if hash is not the current one, returns whether it did
   deleteIfReused(id: string, hash: string): Promise<boolean>;
+  delete(id: string): Promise<boolean>;
 }
