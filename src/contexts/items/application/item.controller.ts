@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import type { ItemService } from "#contexts/items/application/item.service.js";
 import type { ItemFilters, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError, StockBelowLoansError } from "#contexts/items/domain/item.errors.js";
+import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
 import { parseId } from "#utils/parse-id.js";
 
@@ -9,7 +10,12 @@ export class ItemController {
   constructor(private itemService: ItemService) {}
 
   async findAll(req: Request, res: Response) {
-    const items = await this.itemService.findAll(parseFilters(req.query));
+    const filters = parseFilters(req.query);
+    // After parsing, so a member can't ask for hidden items
+    if (!isAdmin(res)) {
+      filters.hidden = false;
+    }
+    const items = await this.itemService.findAll(filters);
     res.json(items);
   }
 
@@ -17,7 +23,7 @@ export class ItemController {
     const id = parseId(req.params.id);
 
     try {
-      const item = await this.itemService.findById(id);
+      const item = await this.itemService.findById(id, isAdmin(res));
       res.json(item);
     } catch (error) {
       handleServiceError(error, res);
@@ -47,16 +53,32 @@ export class ItemController {
     }
   }
 
-  async delete(req: Request<{ id: string }>, res: Response) {
+  async hide(req: Request<{ id: string }>, res: Response) {
     const id = parseId(req.params.id);
 
     try {
-      await this.itemService.delete(id);
+      await this.itemService.hide(id);
       res.status(204).end();
     } catch (error) {
       handleServiceError(error, res);
     }
   }
+
+  async restore(req: Request<{ id: string }>, res: Response) {
+    const id = parseId(req.params.id);
+
+    try {
+      const item = await this.itemService.restore(id);
+      res.json(item);
+    } catch (error) {
+      handleServiceError(error, res);
+    }
+  }
+}
+
+// requireAuth already loaded the user with the current role
+function isAdmin(res: Response): boolean {
+  return (res.locals.user as PublicUser).role === "admin";
 }
 
 function isItemType(value: unknown): value is ItemType {
@@ -64,7 +86,7 @@ function isItemType(value: unknown): value is ItemType {
 }
 
 function parseFilters(query: Request["query"]): ItemFilters {
-  const { search, type, available } = query;
+  const { search, type, available, hidden } = query;
   const filters: ItemFilters = {};
 
   if (search !== undefined) {
@@ -88,6 +110,13 @@ function parseFilters(query: Request["query"]): ItemFilters {
       throw new HttpError(400, 'available must be "true" or "false"');
     }
     filters.available = available === "true";
+  }
+
+  if (hidden !== undefined) {
+    if (hidden !== "true" && hidden !== "false") {
+      throw new HttpError(400, 'hidden must be "true" or "false"');
+    }
+    filters.hidden = hidden === "true";
   }
 
   return filters;

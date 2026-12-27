@@ -15,7 +15,8 @@ export function itemRoutes(itemController: ItemController, authenticator: Authen
   router.get("/:id", (req, res) => itemController.findById(req, res));
   router.post("/", adminOnly, (req, res) => itemController.create(req, res));
   router.put("/:id", adminOnly, (req, res) => itemController.update(req, res));
-  router.delete("/:id", adminOnly, (req, res) => itemController.delete(req, res));
+  router.delete("/:id", adminOnly, (req, res) => itemController.hide(req, res));
+  router.post("/:id/restore", adminOnly, (req, res) => itemController.restore(req, res));
 
   return router;
 }

@@ -20,6 +20,9 @@ export class ItemPostgresRepository implements ItemRepository {
     if (filters.available) {
       conditions.push("available_copies > 0");
     }
+    if (filters.hidden !== undefined) {
+      conditions.push(filters.hidden ? "hidden_at IS NOT NULL" : "hidden_at IS NULL");
+    }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
@@ -68,11 +71,16 @@ export class ItemPostgresRepository implements ItemRepository {
     }
   }
 
-  delete(id: string): Promise<boolean> {
+  // COALESCE keeps the first date if it was already hidden
+  hide(id: string): Promise<boolean> {
     return this.db.result(
-      "DELETE FROM items WHERE id = $1",
+      "UPDATE items SET hidden_at = COALESCE(hidden_at, now()) WHERE id = $1",
       [id],
       (result) => result.rowCount > 0,
     );
+  }
+
+  restore(id: string): Promise<Item | null> {
+    return this.db.oneOrNone<Item>("UPDATE items SET hidden_at = NULL WHERE id = $1 RETURNING *", [id]);
   }
 }

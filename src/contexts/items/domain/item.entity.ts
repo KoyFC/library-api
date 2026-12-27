@@ -9,13 +9,16 @@ export type Item = {
   total_copies: number;
   available_copies: number;
   created_at: Date;
+  // null while the item is visible
+  hidden_at: Date | null;
 }
 
 // The database generates id and created_at, and the API calculates available_copies
-export type NewItem = Omit<Item, "id" | "created_at" | "available_copies">;
+export type NewItem = Omit<Item, "id" | "created_at" | "available_copies" | "hidden_at">;
 
 export type ItemFilters = {
   search?: string;
   type?: ItemType;
   available?: boolean;
+  hidden?: boolean;
 }

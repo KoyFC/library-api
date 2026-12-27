@@ -9,9 +9,9 @@ export class ItemService {
     return this.itemRepository.findAll(filters);
   }
 
-  async findById(id: string): Promise<Item> {
+  async findById(id: string, includeHidden: boolean): Promise<Item> {
     const item = await this.itemRepository.findById(id);
-    if (!item) {
+    if (!item || (item.hidden_at && !includeHidden)) {
       throw new ItemNotFoundError();
     }
 
@@ -30,10 +30,18 @@ export class ItemService {
     return updated;
   }
 
-  async delete(id: string): Promise<void> {
-    const deleted = await this.itemRepository.delete(id);
-    if (!deleted) {
+  async hide(id: string): Promise<void> {
+    const hidden = await this.itemRepository.hide(id);
+    if (!hidden) {
       throw new ItemNotFoundError();
     }
+  }
+
+  async restore(id: string): Promise<Item> {
+    const item = await this.itemRepository.restore(id);
+    if (!item) {
+      throw new ItemNotFoundError();
+    }
+    return item;
   }
 }

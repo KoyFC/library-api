@@ -3,5 +3,7 @@ import type { BaseRepository } from "#contexts/shared/infrastructure/repository.
 
 // update takes a NewItem, because an item is always replaced whole
 export interface ItemRepository extends BaseRepository<Item, NewItem, ItemFilters, NewItem> {
-  delete(id: string): Promise<boolean>;
+  // false if the item doesn't exist
+  hide(id: string): Promise<boolean>;
+  restore(id: string): Promise<Item | null>;
 }
