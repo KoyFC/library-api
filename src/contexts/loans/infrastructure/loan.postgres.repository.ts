@@ -1,0 +1,47 @@
+import type { IDatabase } from "pg-promise";
+import type { Item } from "#contexts/items/domain/item.entity.js";
+import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
+import type { Loan, LoanRules } from "#contexts/loans/domain/loan.entity.js";
+import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
+import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
+import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
+
+// Overdue is worked out on each read, so nothing has to update it when the date passes
+const LOAN_COLUMNS = "loans.*, (loans.returned_at IS NULL AND loans.due_at <= now()) AS overdue";
+
+export class LoanPostgresRepository implements LoanRepository {
+  constructor(private db: IDatabase<unknown>) {}
+
+  // Every transaction locks in the same order (user, item, loan), so they can't block each other
+  borrow(userId: string, itemId: string, rules: LoanRules): Promise<Loan> {
+    return this.db.tx(async (t) => {
+      // Two requests from the same user go one after the other, so they can't both pass the limit
+      await t.one("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
+
+      const activeLoans = await t.any<Loan>(
+        `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND returned_at IS NULL`,
+        [userId],
+      );
+      assertCanBorrow(activeLoans, itemId, rules.maxActiveLoans);
+
+      // Checks and subtracts at once, so two requests can't take the last copy
+      const item = await t.oneOrNone<Item>(
+        `UPDATE items SET available_copies = available_copies - 1
+         WHERE id = $1 AND hidden_at IS NULL AND available_copies > 0
+         RETURNING *`,
+        [itemId],
+      );
+      if (!item) {
+        const visible = await t.oneOrNone("SELECT id FROM items WHERE id = $1 AND hidden_at IS NULL", [itemId]);
+        throw visible ? new NoCopiesLeftError() : new ItemNotFoundError();
+      }
+
+      return t.one<Loan>(
+        `INSERT INTO loans (user_id, item_id, item_title, due_at)
+         VALUES ($<userId>, $<itemId>, $<title>, now() + $<loanDays> * interval '1 day')
+         RETURNING ${LOAN_COLUMNS}`,
+        { userId, itemId, title: item.title, loanDays: rules.loanDays },
+      );
+    });
+  }
+}

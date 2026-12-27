@@ -1,0 +1,44 @@
+export class LoanNotFoundError extends Error {
+  constructor() {
+    super("Loan not found");
+    this.name = "LoanNotFoundError";
+  }
+}
+
+// Valid requests that the current loans or stock don't allow
+export class LoanConflictError extends Error {}
+
+export class NoCopiesLeftError extends LoanConflictError {
+  constructor() {
+    super("There are no copies left");
+    this.name = "NoCopiesLeftError";
+  }
+}
+
+export class ItemAlreadyBorrowedError extends LoanConflictError {
+  constructor() {
+    super("You already have this item on loan");
+    this.name = "ItemAlreadyBorrowedError";
+  }
+}
+
+export class LoanLimitError extends LoanConflictError {
+  constructor(maxActiveLoans: number) {
+    super(`You can't have more than ${maxActiveLoans} items on loan`);
+    this.name = "LoanLimitError";
+  }
+}
+
+export class OverdueLoansError extends LoanConflictError {
+  constructor() {
+    super("Return your overdue items before borrowing more");
+    this.name = "OverdueLoansError";
+  }
+}
+
+export class LoanAlreadyReturnedError extends LoanConflictError {
+  constructor() {
+    super("This loan was already returned");
+    this.name = "LoanAlreadyReturnedError";
+  }
+}
