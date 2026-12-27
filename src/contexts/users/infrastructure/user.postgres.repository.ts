@@ -1,4 +1,4 @@
-import type { IDatabase } from "pg-promise";
+import type { IBaseProtocol, IDatabase } from "pg-promise";
 import type { NewUser, User } from "#contexts/users/domain/user.entity.js";
 import { EmailAlreadyExistsError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
@@ -42,26 +42,16 @@ export class UserPostgresRepository implements UserRepository {
     }
   }
 
-  // Only the sent fields are written, so two updates at once don't undo each other
-  async update(id: string, entity: Partial<NewUser>): Promise<User | null> {
-    // Column names come from this list, never from the client
-    const columns = UPDATABLE_COLUMNS.filter((column) => entity[column] !== undefined);
-    if (columns.length === 0) {
-      return this.findById(id);
-    }
-    const assignments = columns.map((column) => `${column} = $<${column}>`).join(", ");
+  update(id: string, entity: Partial<NewUser>): Promise<User | null> {
+    return updateUser(this.db, id, entity);
+  }
 
-    try {
-      return await this.db.oneOrNone<User>(
-        `UPDATE users SET ${assignments} WHERE id = $<id> RETURNING *`,
-        { ...entity, id },
-      );
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new EmailAlreadyExistsError();
-      }
-      throw error;
-    }
+  updateAndEndSessions(id: string, entity: Partial<NewUser>): Promise<User | null> {
+    return this.db.tx(async (t) => { // Passes a transaction (t) to updateUser so both happen or neither does
+      const user = await updateUser(t, id, entity);
+      await t.none("DELETE FROM sessions WHERE user_id = $1", [id]);
+      return user;
+    });
   }
 
   delete(id: string): Promise<boolean> {
@@ -70,5 +60,28 @@ export class UserPostgresRepository implements UserRepository {
       [id],
       (result) => result.rowCount > 0,
     );
+  }
+}
+
+// db can be the database or a transaction
+// Only the sent fields are written, so two updates at once don't undo each other
+async function updateUser(db: IBaseProtocol<unknown>, id: string, entity: Partial<NewUser>): Promise<User | null> {
+  // Column names come from this list, never from the client
+  const columns = UPDATABLE_COLUMNS.filter((column) => entity[column] !== undefined);
+  if (columns.length === 0) {
+    return db.oneOrNone<User>("SELECT * FROM users WHERE id = $1", [id]);
+  }
+  const assignments = columns.map((column) => `${column} = $<${column}>`).join(", ");
+
+  try {
+    return await db.oneOrNone<User>(
+      `UPDATE users SET ${assignments} WHERE id = $<id> RETURNING *`,
+      { ...entity, id },
+    );
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new EmailAlreadyExistsError();
+    }
+    throw error;
   }
 }

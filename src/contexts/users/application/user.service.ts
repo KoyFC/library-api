@@ -70,7 +70,11 @@ export class UserService {
       changes.password_hash = await this.passwordHasher.hash(password);
     }
 
-    const updated = await this.userRepository.update(target.id, changes);
+    // Whoever knew the old password must not stay logged in
+    const updated =
+      password === undefined
+        ? await this.userRepository.update(target.id, changes) // The password did NOT change, sessions are NOT ended
+        : await this.userRepository.updateAndEndSessions(target.id, changes); // The password DID change, sessions are ended
     if (!updated) {
       throw new UserNotFoundError(id);
     }
