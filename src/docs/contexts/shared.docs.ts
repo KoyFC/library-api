@@ -21,9 +21,18 @@ export const bearerAuth: OpenAPIV3_1.SecuritySchemeObject = {
   bearerFormat: "JWT",
 };
 
-export function jsonContent(schema: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject) {
-  return { "application/json": { schema } };
+// Swagger UI fills the request body with the example
+export function jsonContent(schema: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject, example?: object) {
+  return { "application/json": { schema, ...(example && { example }) } };
 }
+
+// The {id} of routes like /items/{id}
+export const idParameter: OpenAPIV3_1.ParameterObject = {
+  name: "id",
+  in: "path",
+  required: true,
+  schema: { type: "string", format: "uuid" },
+};
 
 export function errorResponse(description: string): OpenAPIV3_1.ResponseObject {
   return { description, content: jsonContent({ $ref: "#/components/schemas/Error" }) };

@@ -37,12 +37,10 @@ export const authPaths: DocsPaths = {
       security: [],
       requestBody: {
         required: true,
-        content: {
-          "application/json": {
-            schema: { type: "object", required: Object.keys(registerProperties), properties: registerProperties },
-            example: { email: "ana@example.com", password: "at-least-8-characters", name: "Ana" },
-          },
-        },
+        content: jsonContent(
+          { type: "object", required: Object.keys(registerProperties), properties: registerProperties },
+          { email: "ana@example.com", password: "at-least-8-characters", name: "Ana" },
+        ),
       },
       responses: {
         201: { description: "Account created", content: jsonContent({ $ref: "#/components/schemas/User" }) },
@@ -58,16 +56,14 @@ export const authPaths: DocsPaths = {
       security: [],
       requestBody: {
         required: true,
-        content: {
-          "application/json": {
-            schema: {
-              type: "object",
-              required: ["email", "password"],
-              properties: { email: registerProperties.email, password: { type: "string" } },
-            },
-            example: { email: "ana@example.com", password: "at-least-8-characters" },
+        content: jsonContent(
+          {
+            type: "object",
+            required: ["email", "password"],
+            properties: { email: registerProperties.email, password: { type: "string" } },
           },
-        },
+          { email: "ana@example.com", password: "at-least-8-characters" },
+        ),
       },
       responses: {
         200: {
