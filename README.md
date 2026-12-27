@@ -11,7 +11,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 ## Next steps
 
-- **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
+- **User accounts**: deactivate users while keeping the record of their loans, delete fake accounts that have none, and decide how long personal data is kept (ask someone who knows the data protection law).
 
 ## Endpoints
 
@@ -22,11 +22,17 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/auth/login` | Returns a token, a refresh token and the user |
 | POST | `/auth/refresh` | Exchanges a refresh token for new tokens |
 | POST | `/auth/logout` | Ends the session (204) |
-| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available` |
+| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available`, `hidden` |
 | GET | `/items/:id` | Gets one item |
 | POST | `/items` | Creates an item (201) |
 | PUT | `/items/:id` | Replaces an item |
-| DELETE | `/items/:id` | Deletes an item (204) |
+| DELETE | `/items/:id` | Hides an item (admin, 204) |
+| POST | `/items/:id/restore` | Shows a hidden item again (admin) |
+| DELETE | `/items/:id/permanent` | Deletes a hidden item for good (admin, 204) |
+| POST | `/loans` | Borrows an item (201) |
+| GET | `/loans/me` | Lists your loans, newest first |
+| POST | `/loans/:id/return` | Returns a loan |
+| GET | `/loans` | Lists every loan (admin). Optional filters: `user_id`, `status` |
 | GET | `/users/me` | Gets your own user |
 | GET | `/users` | Lists the users (admin) |
 | GET | `/users/:id` | Gets one user (admin) |
@@ -38,6 +44,7 @@ Filters for `GET /items`:
 - `search`: text to look for in the title or the creator, ignoring case.
 - `type`: `book` or `game`.
 - `available`: `true` to show only items with copies left.
+- `hidden`: `true` for only hidden items, `false` for only visible ones. It's ignored for members, who never see hidden items.
 
 Body for `POST /items` and `PUT /items/:id`:
 
@@ -47,12 +54,11 @@ Body for `POST /items` and `PUT /items/:id`:
   "title": "Dune",
   "creator": "Frank Herbert",
   "description": "optional",
-  "total_copies": 3,
-  "available_copies": 3
+  "total_copies": 3
 }
 ```
 
-`description` is optional. `available_copies` is optional too: on `POST` it defaults to `total_copies`, and on `PUT` the current value is kept. It can never be greater than `total_copies`.
+`description` is optional. The API calculates `available_copies` (`total_copies` minus the copies on loan) and ignores it if you send it. `PUT` gets 409 if `total_copies` is lower than the copies on loan.
 
 Body for `POST /users`:
 
@@ -66,17 +72,17 @@ Body for `POST /users`:
 
 No user response includes the password hash.
 
-Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token or refresh token, 403 without permission, 404 if the item or user does not exist, 409 if the email is already registered.
+Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token or refresh token, 403 without permission, 404 if the item, user or loan does not exist, 409 if the request conflicts with the current data, like an email already registered or an item with no copies left.
 
 ## Authentication
 
-Every `/items` and `/users` route needs the token from `/auth/login`:
+Every `/items`, `/users` and `/loans` route needs the token from `/auth/login`:
 
 ```
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog and `/users/me`. Changing the catalog and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
+Any logged-in user can read the catalog and `/users/me`. Members can also borrow and return their own items. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
@@ -99,6 +105,46 @@ The refresh token gets new tokens without typing the password again. Send it to 
 - Using an old refresh token closes its session, because someone else may have a copy. In the 10 seconds after a refresh it only gets a 401, so two requests at once don't close it.
 - Each login is a separate session, so logging out on one device keeps the others.
 - `/auth/logout` doesn't cancel the access token, which works until it expires. The client should delete both.
+
+## Hiding and deleting items
+
+`DELETE /items/:id` only hides the item: members can't see or borrow it, admins still can see it and restore it, and whoever has it on loan can return it.
+
+`DELETE /items/:id/permanent` removes a hidden item for good. If copies are on loan it gets 409, unless you add `?force=true`. Its loans are kept with the item's title and `item_id: null`, and can still be returned.
+
+## Loans
+
+Body for `POST /loans`. The borrower is always the logged-in user, admins included:
+
+```json
+{ "item_id": "..." }
+```
+
+A loan looks like this:
+
+```json
+{
+  "id": "...",
+  "user_id": "...",
+  "item_id": "...",
+  "item_title": "Dune",
+  "borrowed_at": "2026-01-01T10:00:00.000Z",
+  "due_at": "2026-01-15T10:00:00.000Z",
+  "returned_at": null,
+  "overdue": false
+}
+```
+
+`GET /loans` also includes `user_name` and `user_email`.
+
+- A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
+- You can have up to `MAX_ACTIVE_LOANS` items on loan (3 by default), and one copy of each.
+- With an overdue loan you can't borrow more until you return it.
+- `POST /loans/:id/return` takes no body. Members return their own loans, admins can return anyone's.
+- `status` can be `active` (not returned, overdue ones included), `overdue` or `returned`.
+
+`POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. Returning a loan twice gets 409, and someone else's loan looks like it doesn't exist (404).
+
 
 ## CORS
 
