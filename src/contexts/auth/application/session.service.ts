@@ -35,12 +35,18 @@ export class SessionService {
       throw new InvalidRefreshTokenError();
     }
 
+    const currentHash = hashSecret(current.secret);
     const secret = createSecret();
-    const session = await this.sessionRepository.rotate(current.sessionId, hashSecret(current.secret), {
+    const session = await this.sessionRepository.rotate(current.sessionId, currentHash, {
       token_hash: hashSecret(secret),
       expires_at: this.nextExpiry(),
     });
     if (!session) {
+      // An old token means someone has a copy, so the session ends for everyone
+      const reused = await this.sessionRepository.deleteIfReused(current.sessionId, currentHash);
+      if (reused) {
+        console.warn(`Refresh token reused, session ${current.sessionId} closed`);
+      }
       throw new InvalidRefreshTokenError();
     }
 

@@ -2,6 +2,9 @@ import type { IDatabase } from "pg-promise";
 import type { NewSession, Session, SessionRotation } from "#contexts/auth/domain/session.entity.js";
 import type { SessionRepository } from "#contexts/auth/infrastructure/session.repository.contract.js";
 
+// Two tabs may refresh at once, so a token replaced just now is not treated as stolen
+const REUSE_GRACE_SECONDS = 10;
+
 export class SessionPostgresRepository implements SessionRepository {
   constructor(private db: IDatabase<unknown>) {}
 
@@ -25,6 +28,17 @@ export class SessionPostgresRepository implements SessionRepository {
        WHERE id = $<id> AND token_hash = $<currentHash> AND expires_at > now()
        RETURNING *`,
       { ...next, id, currentHash },
+    );
+  }
+
+  deleteIfReused(id: string, hash: string): Promise<boolean> {
+    return this.db.result(
+      `DELETE FROM sessions
+       WHERE id = $<id>
+         AND token_hash <> $<hash>
+         AND rotated_at < now() - $<grace> * interval '1 second'`,
+      { id, hash, grace: REUSE_GRACE_SECONDS },
+      (result) => result.rowCount > 0,
     );
   }
 }
