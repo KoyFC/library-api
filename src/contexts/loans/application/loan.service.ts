@@ -11,4 +11,8 @@ export class LoanService {
     // Stored ids are lowercase, and this one is compared with them
     return this.loanRepository.borrow(userId, itemId.toLowerCase(), this.rules);
   }
+
+  findByUser(userId: string): Promise<Loan[]> {
+    return this.loanRepository.findByUser(userId);
+  }
 }

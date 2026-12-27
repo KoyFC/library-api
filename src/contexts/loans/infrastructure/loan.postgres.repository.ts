@@ -44,4 +44,11 @@ export class LoanPostgresRepository implements LoanRepository {
       );
     });
   }
+
+  findByUser(userId: string): Promise<Loan[]> {
+    return this.db.any<Loan>(
+      `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 ORDER BY borrowed_at DESC, id`,
+      [userId],
+    );
+  }
 }

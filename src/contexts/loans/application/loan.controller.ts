@@ -9,6 +9,12 @@ import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 export class LoanController {
   constructor(private loanService: LoanService) {}
 
+  async findMine(_req: Request, res: Response) {
+    // requireAuth, in loan.routes.ts, loads it from the token before this runs
+    const user = res.locals.user as PublicUser;
+    res.json(await this.loanService.findByUser(user.id));
+  }
+
   async borrow(req: Request, res: Response) {
     const itemId = parseBorrowBody(req.body);
     // From the token, never from the body, or anyone could borrow as someone else
