@@ -1,5 +1,7 @@
 import type { Loan, LoanRules } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
+import { LoanAlreadyReturnedError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
+import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 
 export class LoanService {
   constructor(
@@ -14,5 +16,20 @@ export class LoanService {
 
   findByUser(userId: string): Promise<Loan[]> {
     return this.loanRepository.findByUser(userId);
+  }
+
+  // "return" is a reserved word, hence the name
+  async returnLoan(id: string, actor: PublicUser): Promise<Loan> {
+    const loan = await this.loanRepository.findById(id);
+    // Someone else's loan looks like it doesn't exist
+    if (!loan || (loan.user_id !== actor.id && actor.role !== "admin")) {
+      throw new LoanNotFoundError();
+    }
+
+    const returned = await this.loanRepository.markReturned(loan);
+    if (!returned) {
+      throw new LoanAlreadyReturnedError();
+    }
+    return returned;
   }
 }

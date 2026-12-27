@@ -10,4 +10,12 @@ export interface LoanRepository {
   borrow(userId: string, itemId: string, rules: LoanRules): Promise<Loan>;
   /** Active and returned loans, newest first */
   findByUser(userId: string): Promise<Loan[]>;
+  /** null if it doesn't exist */
+  findById(id: string): Promise<Loan | null>;
+  /**
+   * Closes the loan and gives the copy back, all or nothing
+   *
+   * @returns null if it was already returned
+   */
+  markReturned(loan: Loan): Promise<Loan | null>;
 }

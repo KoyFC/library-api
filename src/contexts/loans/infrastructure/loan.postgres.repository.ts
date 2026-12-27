@@ -51,4 +51,28 @@ export class LoanPostgresRepository implements LoanRepository {
       [userId],
     );
   }
+
+  findById(id: string): Promise<Loan | null> {
+    return this.db.oneOrNone<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [id]);
+  }
+
+  markReturned(loan: Loan): Promise<Loan | null> {
+    return this.db.tx(async (t) => {
+      // Item before loan, the same order as the other transactions
+      await t.oneOrNone("SELECT id FROM items WHERE id = $1 FOR UPDATE", [loan.item_id]);
+
+      // Only one request can go from NULL to a date, so the copy is added back once
+      const returned = await t.oneOrNone<Loan>(
+        `UPDATE loans SET returned_at = now()
+         WHERE id = $1 AND returned_at IS NULL
+         RETURNING ${LOAN_COLUMNS}`,
+        [loan.id],
+      );
+      if (returned) {
+        // Changes nothing if the item was permanently deleted
+        await t.none("UPDATE items SET available_copies = available_copies + 1 WHERE id = $1", [loan.item_id]);
+      }
+      return returned;
+    });
+  }
 }

@@ -12,6 +12,7 @@ export function loanRoutes(loanController: LoanController, authenticator: Authen
   // Lambdas so the controller methods keep their `this`
   router.get("/me", (req, res) => loanController.findMine(req, res));
   router.post("/", (req, res) => loanController.borrow(req, res));
+  router.post("/:id/return", (req, res) => loanController.returnLoan(req, res));
 
   return router;
 }
