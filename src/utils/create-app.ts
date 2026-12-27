@@ -6,6 +6,7 @@ import type { LoanController } from "#contexts/loans/application/loan.controller
 import { corsMiddleware } from "#middlewares/cors.middleware.js";
 import { errorMiddleware } from "#middlewares/error.middleware.js";
 import { authRoutes } from "#routes/auth.routes.js";
+import { docsRoutes } from "#routes/docs.routes.js";
 import { healthRoutes } from "#routes/health.routes.js";
 import { itemRoutes } from "#routes/item.routes.js";
 import { loanRoutes } from "#routes/loan.routes.js";
@@ -28,6 +29,7 @@ export function createApp(app: Express, deps: Dependencies) {
   app.use(corsMiddleware(deps.allowedOrigins));
   app.use(json());
 
+  app.use("/docs", docsRoutes());
   app.use("/health", healthRoutes(deps.db));
   app.use("/auth", authRoutes(deps.authController));
   app.use("/items", itemRoutes(deps.itemController, deps.authenticator));
