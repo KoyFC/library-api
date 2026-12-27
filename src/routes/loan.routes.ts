@@ -1,0 +1,16 @@
+import { Router } from "express";
+import type { LoanController } from "#contexts/loans/application/loan.controller.js";
+import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
+import { requireAuth } from "#middlewares/auth.middleware.js";
+
+export function loanRoutes(loanController: LoanController, authenticator: Authenticator) {
+  const router = Router();
+
+  // Admins can borrow too, so there is no role check
+  router.use(requireAuth(authenticator));
+
+  // Lambdas so the controller methods keep their `this`
+  router.post("/", (req, res) => loanController.borrow(req, res));
+
+  return router;
+}

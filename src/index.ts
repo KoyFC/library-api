@@ -12,6 +12,9 @@ import { UserController } from "#contexts/users/application/user.controller.js";
 import { UserService } from "#contexts/users/application/user.service.js";
 import { SessionPostgresRepository } from "#contexts/auth/infrastructure/session.postgres.repository.js";
 import { UserPostgresRepository } from "#contexts/users/infrastructure/user.postgres.repository.js";
+import { LoanController } from "#contexts/loans/application/loan.controller.js";
+import { LoanService } from "#contexts/loans/application/loan.service.js";
+import { LoanPostgresRepository } from "#contexts/loans/infrastructure/loan.postgres.repository.js";
 import { createApp } from "#utils/create-app.js";
 import { PostgresDatabaseSingleton } from "#utils/db.js";
 import { parseOrigins } from "#utils/parse-origins.js";
@@ -31,6 +34,14 @@ if (!Number.isInteger(refreshTokenDays) || refreshTokenDays < 1 || refreshTokenD
   throw new Error("REFRESH_TOKEN_DAYS must be an integer from 1 to 365");
 }
 const allowedOrigins = parseOrigins(process.env.CORS_ORIGINS);
+const loanDays = Number(process.env.LOAN_DAYS ?? 14);
+if (!Number.isInteger(loanDays) || loanDays < 1 || loanDays > 365) {
+  throw new Error("LOAN_DAYS must be an integer from 1 to 365");
+}
+const maxActiveLoans = Number(process.env.MAX_ACTIVE_LOANS ?? 3);
+if (!Number.isInteger(maxActiveLoans) || maxActiveLoans < 1 || maxActiveLoans > 100) {
+  throw new Error("MAX_ACTIVE_LOANS must be an integer from 1 to 100");
+}
 
 const app = express();
 // The only connection pool, passed to whoever needs the database
@@ -51,7 +62,19 @@ const authenticator = new JwtAuthenticator(userRepository, tokenSigner);
 const userService = new UserService(userRepository, passwordHasher);
 const userController = new UserController(userService);
 
-createApp(app, { db, itemController, authController, userController, authenticator, allowedOrigins });
+const loanRepository = new LoanPostgresRepository(db);
+const loanService = new LoanService(loanRepository, { loanDays, maxActiveLoans });
+const loanController = new LoanController(loanService);
+
+createApp(app, {
+  db,
+  itemController,
+  authController,
+  userController,
+  loanController,
+  authenticator,
+  allowedOrigins,
+});
 
 // On Vercel the exported app is wrapped in a serverless function,
 // so only open a port when running locally.
