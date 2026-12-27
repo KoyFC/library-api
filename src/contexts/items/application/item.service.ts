@@ -44,4 +44,8 @@ export class ItemService {
     }
     return item;
   }
+
+  deletePermanently(id: string, force: boolean): Promise<void> {
+    return this.itemRepository.deletePermanently(id, force);
+  }
 }

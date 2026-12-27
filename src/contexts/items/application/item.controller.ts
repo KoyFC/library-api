@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
 import type { ItemService } from "#contexts/items/application/item.service.js";
 import type { ItemFilters, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
-import { ItemNotFoundError, StockBelowLoansError } from "#contexts/items/domain/item.errors.js";
+import {
+  ItemNotFoundError,
+  ItemNotHiddenError,
+  ItemOnLoanError,
+  StockBelowLoansError,
+} from "#contexts/items/domain/item.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
 import { parseId } from "#utils/parse-id.js";
@@ -74,11 +79,30 @@ export class ItemController {
       handleServiceError(error, res);
     }
   }
+
+  async deletePermanently(req: Request<{ id: string }>, res: Response) {
+    const id = parseId(req.params.id);
+    const force = parseForce(req.query.force);
+
+    try {
+      await this.itemService.deletePermanently(id, force);
+      res.status(204).end();
+    } catch (error) {
+      handleServiceError(error, res);
+    }
+  }
 }
 
 // requireAuth already loaded the user with the current role
 function isAdmin(res: Response): boolean {
   return (res.locals.user as PublicUser).role === "admin";
+}
+
+function parseForce(value: unknown): boolean {
+  if (value !== undefined && value !== "true" && value !== "false") {
+    throw new HttpError(400, 'force must be "true" or "false"');
+  }
+  return value === "true";
 }
 
 function isItemType(value: unknown): value is ItemType {
@@ -166,7 +190,11 @@ function handleServiceError(error: unknown, res: Response): void {
     res.status(404).json({ message: error.message });
     return;
   }
-  if (error instanceof StockBelowLoansError) {
+  if (
+    error instanceof StockBelowLoansError ||
+    error instanceof ItemNotHiddenError ||
+    error instanceof ItemOnLoanError
+  ) {
     res.status(409).json({ message: error.message });
     return;
   }

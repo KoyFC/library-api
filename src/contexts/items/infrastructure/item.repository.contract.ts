@@ -6,4 +6,6 @@ export interface ItemRepository extends BaseRepository<Item, NewItem, ItemFilter
   // false if the item doesn't exist
   hide(id: string): Promise<boolean>;
   restore(id: string): Promise<Item | null>;
+  // Only hidden items: force deletes it even with copies on loan
+  deletePermanently(id: string, force: boolean): Promise<void>;
 }

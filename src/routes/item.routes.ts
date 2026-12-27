@@ -17,6 +17,8 @@ export function itemRoutes(itemController: ItemController, authenticator: Authen
   router.put("/:id", adminOnly, (req, res) => itemController.update(req, res));
   router.delete("/:id", adminOnly, (req, res) => itemController.hide(req, res));
   router.post("/:id/restore", adminOnly, (req, res) => itemController.restore(req, res));
+  // Its own route so repeating a normal delete never removes anything for good
+  router.delete("/:id/permanent", adminOnly, (req, res) => itemController.deletePermanently(req, res));
 
   return router;
 }

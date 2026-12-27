@@ -1,6 +1,11 @@
 import type { IDatabase } from "pg-promise";
 import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
-import { StockBelowLoansError } from "#contexts/items/domain/item.errors.js";
+import {
+  ItemNotFoundError,
+  ItemNotHiddenError,
+  ItemOnLoanError,
+  StockBelowLoansError,
+} from "#contexts/items/domain/item.errors.js";
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 import { CHECK_VIOLATION, hasPostgresCode } from "#utils/postgres-error.js";
 
@@ -82,5 +87,30 @@ export class ItemPostgresRepository implements ItemRepository {
 
   restore(id: string): Promise<Item | null> {
     return this.db.oneOrNone<Item>("UPDATE items SET hidden_at = NULL WHERE id = $1 RETURNING *", [id]);
+  }
+
+  deletePermanently(id: string, force: boolean): Promise<void> {
+    return this.db.tx(async (t) => {
+      // Locked until the end, so nobody restores or borrows it meanwhile
+      const item = await t.oneOrNone<Item>("SELECT * FROM items WHERE id = $1 FOR UPDATE", [id]);
+      if (!item) {
+        throw new ItemNotFoundError();
+      }
+      if (!item.hidden_at) {
+        throw new ItemNotHiddenError();
+      }
+
+      // ::int because count comes back as a string
+      const { count } = await t.one<{ count: number }>(
+        "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND returned_at IS NULL",
+        [id],
+      );
+      if (count > 0 && !force) {
+        throw new ItemOnLoanError(count);
+      }
+
+      // The loans stay, with item_id set to NULL
+      await t.none("DELETE FROM items WHERE id = $1", [id]);
+    });
   }
 }
