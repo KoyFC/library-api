@@ -35,5 +35,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 
--- Closes Supabase's public API for this table, ours connects as the owner
+-- Closes Supabase's public API for these tables, ours connects as the owner
+ALTER TABLE items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
