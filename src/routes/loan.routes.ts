@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { LoanController } from "#contexts/loans/application/loan.controller.js";
 import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
-import { requireAuth } from "#middlewares/auth.middleware.js";
+import { requireAuth, requireRole } from "#middlewares/auth.middleware.js";
 
 export function loanRoutes(loanController: LoanController, authenticator: Authenticator) {
   const router = Router();
@@ -10,6 +10,7 @@ export function loanRoutes(loanController: LoanController, authenticator: Authen
   router.use(requireAuth(authenticator));
 
   // Lambdas so the controller methods keep their `this`
+  router.get("/", requireRole("admin"), (req, res) => loanController.findAll(req, res));
   router.get("/me", (req, res) => loanController.findMine(req, res));
   router.post("/", (req, res) => loanController.borrow(req, res));
   router.post("/:id/return", (req, res) => loanController.returnLoan(req, res));

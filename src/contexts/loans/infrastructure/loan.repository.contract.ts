@@ -1,4 +1,4 @@
-import type { Loan, LoanRules } from "#contexts/loans/domain/loan.entity.js";
+import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 
 export interface LoanRepository {
   /**
@@ -18,4 +18,6 @@ export interface LoanRepository {
    * @returns null if it was already returned
    */
   markReturned(loan: Loan): Promise<Loan | null>;
+  /** Every user's loans, newest first. Overdue ones also count as active */
+  findAll(filters?: LoanFilters): Promise<LoanWithUser[]>;
 }

@@ -1,4 +1,4 @@
-import type { Loan, LoanRules } from "#contexts/loans/domain/loan.entity.js";
+import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 import { LoanAlreadyReturnedError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
@@ -31,5 +31,9 @@ export class LoanService {
       throw new LoanAlreadyReturnedError();
     }
     return returned;
+  }
+
+  findAll(filters: LoanFilters): Promise<LoanWithUser[]> {
+    return this.loanRepository.findAll(filters);
   }
 }

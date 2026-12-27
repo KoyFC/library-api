@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { LoanService } from "#contexts/loans/application/loan.service.js";
+import type { LoanFilters } from "#contexts/loans/domain/loan.entity.js";
 import { LoanConflictError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
@@ -8,6 +9,10 @@ import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 
 export class LoanController {
   constructor(private loanService: LoanService) {}
+
+  async findAll(req: Request, res: Response) {
+    res.json(await this.loanService.findAll(parseFilters(req.query)));
+  }
 
   async findMine(_req: Request, res: Response) {
     // requireAuth, in loan.routes.ts, loads it from the token before this runs
@@ -38,6 +43,25 @@ export class LoanController {
       handleServiceError(error, res);
     }
   }
+}
+
+function parseFilters(query: Request["query"]): LoanFilters {
+  const { user_id, status } = query;
+  const filters: LoanFilters = {};
+
+  if (user_id !== undefined) {
+    if (typeof user_id !== "string") {
+      throw new HttpError(400, "user_id must be a string");
+    }
+    filters.user_id = parseId(user_id);
+  }
+  if (status !== undefined) {
+    if (status !== "active" && status !== "overdue" && status !== "returned") {
+      throw new HttpError(400, 'status must be "active", "overdue" or "returned"');
+    }
+    filters.status = status;
+  }
+  return filters;
 }
 
 function parseBorrowBody(body: unknown): string {

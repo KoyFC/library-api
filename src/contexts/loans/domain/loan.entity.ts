@@ -13,3 +13,13 @@ export type LoanRules = {
   loanDays: number;
   maxActiveLoans: number;
 };
+
+export type LoanStatus = "active" | "overdue" | "returned";
+
+export type LoanFilters = {
+  user_id?: string;
+  status?: LoanStatus;
+};
+
+// For admins, who need to know who to ask for the item
+export type LoanWithUser = Loan & { user_name: string; user_email: string };

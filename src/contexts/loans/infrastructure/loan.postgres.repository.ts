@@ -1,13 +1,19 @@
 import type { IDatabase } from "pg-promise";
 import type { Item } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
-import type { Loan, LoanRules } from "#contexts/loans/domain/loan.entity.js";
+import type { Loan, LoanFilters, LoanRules, LoanStatus, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
 import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
 const LOAN_COLUMNS = "loans.*, (loans.returned_at IS NULL AND loans.due_at <= now()) AS overdue";
+
+const STATUS_CONDITIONS: Record<LoanStatus, string> = {
+  active: "loans.returned_at IS NULL",
+  overdue: "loans.returned_at IS NULL AND loans.due_at <= now()",
+  returned: "loans.returned_at IS NOT NULL",
+};
 
 export class LoanPostgresRepository implements LoanRepository {
   constructor(private db: IDatabase<unknown>) {}
@@ -74,5 +80,25 @@ export class LoanPostgresRepository implements LoanRepository {
       }
       return returned;
     });
+  }
+
+  findAll(filters: LoanFilters = {}): Promise<LoanWithUser[]> {
+    const conditions: string[] = [];
+    if (filters.user_id) {
+      conditions.push("loans.user_id = $<user_id>");
+    }
+    if (filters.status) {
+      conditions.push(STATUS_CONDITIONS[filters.status]);
+    }
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    // Never users.*, it includes password_hash
+    return this.db.any<LoanWithUser>(
+      `SELECT ${LOAN_COLUMNS}, users.name AS user_name, users.email AS user_email
+       FROM loans JOIN users ON users.id = loans.user_id
+       ${where}
+       ORDER BY loans.borrowed_at DESC, loans.id`,
+      { user_id: filters.user_id ?? null },
+    );
   }
 }
