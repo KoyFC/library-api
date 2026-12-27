@@ -40,8 +40,8 @@ async function ask(question: string, hidden = false): Promise<string> {
 
 const db = PostgresDatabaseSingleton.getDB();
 // This script never logs in, so the session settings are not used
-const sessionService = new SessionService(new SessionPostgresRepository(), new TokenSigner("unused", "15m"), 7);
-const authService = new AuthService(new UserPostgresRepository(), new PasswordHasher(), sessionService);
+const sessionService = new SessionService(new SessionPostgresRepository(db), new TokenSigner("unused", "15m"), 7);
+const authService = new AuthService(new UserPostgresRepository(db), new PasswordHasher(), sessionService);
 
 try {
   const email = (await ask("Email: ")).trim();

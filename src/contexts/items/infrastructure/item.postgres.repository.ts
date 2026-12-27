@@ -1,14 +1,9 @@
 import type { IDatabase } from "pg-promise";
 import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
 import type { Repository } from "#contexts/shared/infrastructure/repository.contract.js";
-import { PostgresDatabaseSingleton } from "#utils/db.js";
 
 export class ItemPostgresRepository implements Repository<Item, NewItem, ItemFilters> {
-  private db: IDatabase<unknown>;
-
-  constructor(database?: IDatabase<unknown>) {
-    this.db = database || PostgresDatabaseSingleton.getDB();
-  }
+  constructor(private db: IDatabase<unknown>) {}
 
   findAll(filters: ItemFilters = {}): Promise<Item[]> {
     // ILIKE is LIKE without case sensitivity. % is so that '%harry%' matches 'harry' anywhere in the string

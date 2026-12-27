@@ -9,8 +9,10 @@ import { healthRoutes } from "#routes/health.routes.js";
 import { itemRoutes } from "#routes/item.routes.js";
 import { userRoutes } from "#routes/user.routes.js";
 import { type Express, json } from "express";
+import type { IDatabase } from "pg-promise";
 
 type Dependencies = {
+  db: IDatabase<unknown>;
   itemController: ItemController;
   authController: AuthController;
   userController: UserController;
@@ -23,7 +25,7 @@ export function createApp(app: Express, deps: Dependencies) {
   app.use(corsMiddleware(deps.allowedOrigins));
   app.use(json());
 
-  app.use("/health", healthRoutes());
+  app.use("/health", healthRoutes(deps.db));
   app.use("/auth", authRoutes(deps.authController));
   app.use("/items", itemRoutes(deps.itemController, deps.authenticator));
   app.use("/users", userRoutes(deps.userController, deps.authenticator));

@@ -1,14 +1,9 @@
 import type { IDatabase } from "pg-promise";
 import type { NewSession, Session } from "#contexts/auth/domain/session.entity.js";
 import type { SessionRepository } from "#contexts/auth/infrastructure/session.repository.contract.js";
-import { PostgresDatabaseSingleton } from "#utils/db.js";
 
 export class SessionPostgresRepository implements SessionRepository {
-  private db: IDatabase<unknown>;
-
-  constructor() {
-    this.db = PostgresDatabaseSingleton.getDB();
-  }
+  constructor(private db: IDatabase<unknown>) {}
 
   async create(session: NewSession): Promise<Session> {
     // Each login cleans up that user's expired sessions, so they don't pile up

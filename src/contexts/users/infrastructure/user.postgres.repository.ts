@@ -2,7 +2,6 @@ import type { IDatabase } from "pg-promise";
 import type { NewUser, User } from "#contexts/users/domain/user.entity.js";
 import { EmailAlreadyExistsError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
-import { PostgresDatabaseSingleton } from "#utils/db.js";
 
 const UNIQUE_VIOLATION = "23505";
 const UPDATABLE_COLUMNS = ["email", "password_hash", "name", "role"] as const;
@@ -12,11 +11,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 export class UserPostgresRepository implements UserRepository {
-  private db: IDatabase<unknown>;
-
-  constructor() {
-    this.db = PostgresDatabaseSingleton.getDB();
-  }
+  constructor(private db: IDatabase<unknown>) {}
 
   findAll(): Promise<User[]> {
     return this.db.any<User>("SELECT * FROM users ORDER BY created_at, id");

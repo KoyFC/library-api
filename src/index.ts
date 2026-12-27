@@ -13,6 +13,7 @@ import { UserService } from "#contexts/users/application/user.service.js";
 import { SessionPostgresRepository } from "#contexts/auth/infrastructure/session.postgres.repository.js";
 import { UserPostgresRepository } from "#contexts/users/infrastructure/user.postgres.repository.js";
 import { createApp } from "#utils/create-app.js";
+import { PostgresDatabaseSingleton } from "#utils/db.js";
 import { parseOrigins } from "#utils/parse-origins.js";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -32,15 +33,17 @@ if (!Number.isInteger(refreshTokenDays) || refreshTokenDays < 1 || refreshTokenD
 const allowedOrigins = parseOrigins(process.env.CORS_ORIGINS);
 
 const app = express();
+// The only connection pool, passed to whoever needs the database
+const db = PostgresDatabaseSingleton.getDB();
 
-const itemRepository = new ItemPostgresRepository();
+const itemRepository = new ItemPostgresRepository(db);
 const itemService = new ItemService(itemRepository);
 const itemController = new ItemController(itemService);
 
-const userRepository = new UserPostgresRepository();
+const userRepository = new UserPostgresRepository(db);
 const tokenSigner = new TokenSigner(jwtSecret, jwtExpiresIn);
 const passwordHasher = new PasswordHasher();
-const sessionRepository = new SessionPostgresRepository();
+const sessionRepository = new SessionPostgresRepository(db);
 const sessionService = new SessionService(sessionRepository, tokenSigner, refreshTokenDays);
 const authService = new AuthService(userRepository, passwordHasher, sessionService);
 const authController = new AuthController(authService);
@@ -48,7 +51,7 @@ const authenticator = new JwtAuthenticator(userRepository, tokenSigner);
 const userService = new UserService(userRepository, passwordHasher);
 const userController = new UserController(userService);
 
-createApp(app, { itemController, authController, userController, authenticator, allowedOrigins });
+createApp(app, { db, itemController, authController, userController, authenticator, allowedOrigins });
 
 // On Vercel the exported app is wrapped in a serverless function,
 // so only open a port when running locally.
