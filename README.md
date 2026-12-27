@@ -11,10 +11,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 ## Next steps
 
-In this order:
-
-1. **Refresh token and logout**, so the session doesn't end after an hour. The role keeps being read from the database on each request.
-2. **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
+- **Loans**: members borrow an item if it has copies left, see their loans and return their own. `available_copies` must stay right even when two requests want the last copy.
 
 ## Endpoints
 
@@ -22,7 +19,9 @@ In this order:
 | --- | --- | --- |
 | GET | `/health` | Checks that the API and the database are up |
 | POST | `/auth/register` | Creates a member account (201) |
-| POST | `/auth/login` | Returns a token and the user |
+| POST | `/auth/login` | Returns a token, a refresh token and the user |
+| POST | `/auth/refresh` | Exchanges a refresh token for new tokens |
+| POST | `/auth/logout` | Ends the session (204) |
 | GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available` |
 | GET | `/items/:id` | Gets one item |
 | POST | `/items` | Creates an item (201) |
@@ -63,11 +62,11 @@ Body for `POST /users`:
 
 `role` is `member` or `admin`, and defaults to `member`.
 
-`PATCH /users/:id` takes any of `email`, `password`, `name` and `role`, at least one. Other fields are ignored. An admin can't change their own role (403). Changing a password doesn't end that user's sessions: their tokens work until they expire.
+`PATCH /users/:id` takes any of `email`, `password`, `name` and `role`, at least one. Other fields are ignored. An admin can't change their own role (403). Changing a password ends all that user's sessions, although access tokens already issued work until they expire.
 
 No user response includes the password hash.
 
-Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token, 403 without permission, 404 if the item or user does not exist, 409 if the email is already registered.
+Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token or refresh token, 403 without permission, 404 if the item or user does not exist, 409 if the email is already registered.
 
 ## Authentication
 
@@ -77,7 +76,7 @@ Every `/items` and `/users` route needs the token from `/auth/login`:
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog and `/users/me`. Changing the catalog and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Tokens last `JWT_EXPIRES_IN` (1 hour by default).
+Any logged-in user can read the catalog and `/users/me`. Changing the catalog and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
@@ -85,7 +84,21 @@ Body for `/auth/register` (the password needs 8 to 128 characters):
 { "email": "ana@example.com", "password": "at-least-8-characters", "name": "Ana" }
 ```
 
-`/auth/login` takes `email` and `password`.
+`/auth/login` takes `email` and `password`, and returns `token` (the access token), `refresh_token` and `user`.
+
+### Sessions
+
+The refresh token gets new tokens without typing the password again. Send it to `/auth/refresh` or `/auth/logout`, with no `Authorization` header:
+
+```json
+{ "refresh_token": "..." }
+```
+
+- A session lasts `REFRESH_TOKEN_DAYS` (7 by default) without being used. Each refresh starts the count again.
+- A refresh token works only once. `/auth/refresh` returns a new `token` and `refresh_token`: save both.
+- Using an old refresh token closes its session, because someone else may have a copy. In the 10 seconds after a refresh it only gets a 401, so two requests at once don't close it.
+- Each login is a separate session, so logging out on one device keeps the others.
+- `/auth/logout` doesn't cancel the access token, which works until it expires. The client should delete both.
 
 ## CORS
 
@@ -108,6 +121,8 @@ npm run db:init
 npm run admin:create
 npm run dev
 ```
+
+If you already have the database, run `npm run db:init` again to create the new tables. It doesn't delete data.
 
 Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connect > Session pooler) and set `JWT_SECRET` in `.env`. `CORS_ORIGINS` already allows library-web's development server.
 
