@@ -1,11 +1,23 @@
 import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
 import type { BaseRepository } from "#contexts/shared/infrastructure/repository.contract.js";
 
-// update takes a NewItem, because an item is always replaced whole
+/** update takes a NewItem, because an item is always replaced whole */
 export interface ItemRepository extends BaseRepository<Item, NewItem, ItemFilters, NewItem> {
-  // false if the item doesn't exist
+  /**
+   * Marks the item as hidden, keeping the first date if it already was
+   *
+   * @returns false if the item doesn't exist
+   */
   hide(id: string): Promise<boolean>;
+  /** null if the item doesn't exist */
   restore(id: string): Promise<Item | null>;
-  // Only hidden items: force deletes it even with copies on loan
+  /**
+   * Removes a hidden item for good. Its loans are kept
+   *
+   * @param force - Delete it even with copies on loan
+   * @throws {ItemNotFoundError}
+   * @throws {ItemNotHiddenError}
+   * @throws {ItemOnLoanError} If there are copies on loan and force is false
+   */
   deletePermanently(id: string, force: boolean): Promise<void>;
 }
