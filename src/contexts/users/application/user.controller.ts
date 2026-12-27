@@ -1,12 +1,12 @@
 import type { Request, Response } from "express";
 import type { CreateUserInput, UpdateUserInput, UserService } from "#contexts/users/application/user.service.js";
 import {
-  parseBodyObject,
   parseEmail,
   parseName,
   parsePassword,
   parseRole,
 } from "#contexts/users/application/user.validation.js";
+import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import {
   EmailAlreadyExistsError,
@@ -15,7 +15,6 @@ import {
   UserNotFoundError,
 } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
-import { parseId } from "#utils/parse-id.js";
 
 export class UserController {
   constructor(private userService: UserService) {}

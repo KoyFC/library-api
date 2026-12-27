@@ -10,3 +10,10 @@ export function parseId(id: string): string {
   }
   return id;
 }
+
+export function parseBodyObject(body: unknown): Record<string, unknown> {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    throw new HttpError(400, "Body must be a JSON object");
+  }
+  return body as Record<string, unknown>;
+}

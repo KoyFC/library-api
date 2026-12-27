@@ -9,7 +9,7 @@ import {
 } from "#contexts/items/domain/item.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
-import { parseId } from "#utils/parse-id.js";
+import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 
 export class ItemController {
   constructor(private itemService: ItemService) {}
@@ -161,10 +161,7 @@ function parseCopies(value: unknown, field: string): number {
 }
 
 function parseItemBody(body: unknown): NewItem {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new HttpError(400, "Body must be a JSON object");
-  }
-  const data = body as Record<string, unknown>;
+  const data = parseBodyObject(body);
 
   if (!isItemType(data.type)) {
     throw new HttpError(400, 'type must be "book" or "game"');

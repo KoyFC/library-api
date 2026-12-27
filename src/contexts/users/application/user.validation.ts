@@ -5,13 +5,6 @@ import { HttpError } from "#utils/http-error.js";
 // Shared by the auth and user controllers, so both check the fields the same way
 const MAX_NAME_LENGTH = 100;
 
-export function parseBodyObject(body: unknown): Record<string, unknown> {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
-    throw new HttpError(400, "Body must be a JSON object");
-  }
-  return body as Record<string, unknown>;
-}
-
 export function parseEmail(value: unknown): string {
   if (typeof value !== "string" || !isValidEmail(value.trim())) {
     throw new HttpError(400, "email must be a valid email address");
