@@ -18,6 +18,8 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | Method | Route | Description |
 | --- | --- | --- |
 | GET | `/health` | Checks that the API and the database are up |
+| GET | `/docs` | Page to read and try every endpoint |
+| GET | `/docs/openapi.json` | The OpenAPI document the page reads |
 | POST | `/auth/register` | Creates a member account (201) |
 | POST | `/auth/login` | Returns a token, a refresh token and the user |
 | POST | `/auth/refresh` | Exchanges a refresh token for new tokens |
@@ -73,6 +75,34 @@ Body for `POST /users`:
 No user response includes the password hash.
 
 Errors come as `{ "message": "..." }`: 400 for invalid data, 401 without a valid token or refresh token, 403 without permission, 404 if the item, user or loan does not exist, 409 if the request conflicts with the current data, like an email already registered or an item with no copies left.
+
+## API docs
+
+Open `/docs` (locally, `http://localhost:3000/docs`) to see every endpoint and try it from the browser. It's public, also in production.
+
+For a route that needs a token, log in with `POST /auth/login`, copy `token`, and paste it in **Authorize** without writing `Bearer`. The page forgets it when you reload.
+
+**Execute sends real requests.** In production they change real data, and some can't be undone, like deleting an item permanently or creating a user.
+
+### Documenting a route
+
+The descriptions are TypeScript objects in `src/docs/contexts/`, one file per context. `src/docs/openapi.ts` joins them.
+
+1. Add the route to the file of its context. Express writes `/items/:id` and OpenAPI writes `/items/{id}`.
+2. A token is required by default. Add `security: []` to a route that doesn't need one.
+3. A new context also needs its paths and schemas in `openapi.ts`.
+4. Run `npm run check`. It fails if a route is missing from the docs, or documented but not real.
+
+That check only compares methods and paths. Status codes, filters and permissions have to be kept up to date by hand.
+
+### Updating Swagger UI
+
+The page loads Swagger UI from the jsDelivr CDN, with a fixed version and the hash of each file, so the browser rejects a file that changed. To update it, change the version in `src/docs/swagger-page.ts`, then both `integrity` values, keeping the `sha256-` prefix. Get each hash by running these with the new version in the URL:
+
+```bash
+curl -s https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css | openssl dgst -sha256 -binary | base64
+curl -s https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js | openssl dgst -sha256 -binary | base64
+```
 
 ## Authentication
 
@@ -177,14 +207,15 @@ Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connec
 - `npm run dev`: run with auto-restart
 - `npm run db:init`: create the tables
 - `npm run admin:create`: create an admin, or promote a registered user
-- `npm run check`: type-check
+- `npm run check`: type-check, and compare the docs with the routes
+- `npm run docs:check`: only compare the docs with the routes
 - `npm run build`: compile to `dist/`
 - `npm start`: run the compiled code
 
 ## Import aliases
 
-Each folder in `src/` has an alias in `package.json` (`#utils/*`, `#middlewares/*`, `#routes/*`, `#contexts/*`) for easier imports. 
+Each folder in `src/` has an alias in `package.json` (`#utils/*`, `#middlewares/*`, `#routes/*`, `#contexts/*`, `#docs/*`) for easier imports. 
 
 For example, instead of `import { createApp } from "../../utils/create-app.js"`, you can do `import { createApp } from "#utils/create-app.js"`.
 
-This means that `package.json` and `tsconfig.json` must be kept updated. If a new folder is added to `src/`, add it to both files as well.
+If a new folder is added to `src/`, add its alias to `imports` in `package.json`. `tsconfig.json` doesn't need changes, TypeScript reads the aliases from `package.json`.
