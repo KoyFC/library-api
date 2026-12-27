@@ -35,7 +35,28 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
 
+-- Hidden items are only visible to admins. NULL means visible
+ALTER TABLE items ADD COLUMN IF NOT EXISTS hidden_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS loans (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- No CASCADE: a user with loans can't be deleted
+  user_id uuid NOT NULL REFERENCES users (id),
+  -- NULL once the item is permanently deleted, item_title says what it was
+  item_id uuid REFERENCES items (id) ON DELETE SET NULL,
+  item_title text NOT NULL,
+  borrowed_at timestamptz NOT NULL DEFAULT now(),
+  due_at timestamptz NOT NULL,
+  returned_at timestamptz
+);
+
+-- One copy of each item per person at a time
+CREATE UNIQUE INDEX IF NOT EXISTS loans_active_key ON loans (user_id, item_id) WHERE returned_at IS NULL;
+CREATE INDEX IF NOT EXISTS loans_user_id_idx ON loans (user_id);
+CREATE INDEX IF NOT EXISTS loans_item_id_idx ON loans (item_id);
+
 -- Closes Supabase's public API for these tables, ours connects as the owner
 ALTER TABLE items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE loans ENABLE ROW LEVEL SECURITY;
