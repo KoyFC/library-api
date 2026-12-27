@@ -2,13 +2,9 @@ import type { IBaseProtocol, IDatabase } from "pg-promise";
 import type { NewUser, User } from "#contexts/users/domain/user.entity.js";
 import { EmailAlreadyExistsError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
+import { hasPostgresCode, UNIQUE_VIOLATION } from "#utils/postgres-error.js";
 
-const UNIQUE_VIOLATION = "23505";
 const UPDATABLE_COLUMNS = ["email", "password_hash", "name", "role"] as const;
-
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === UNIQUE_VIOLATION;
-}
 
 export class UserPostgresRepository implements UserRepository {
   constructor(private db: IDatabase<unknown>) {}
@@ -35,7 +31,7 @@ export class UserPostgresRepository implements UserRepository {
         entity,
       );
     } catch (error) {
-      if (isUniqueViolation(error)) {
+      if (hasPostgresCode(error, UNIQUE_VIOLATION)) {
         throw new EmailAlreadyExistsError();
       }
       throw error;
@@ -79,7 +75,7 @@ async function updateUser(db: IBaseProtocol<unknown>, id: string, entity: Partia
       { ...entity, id },
     );
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (hasPostgresCode(error, UNIQUE_VIOLATION)) {
       throw new EmailAlreadyExistsError();
     }
     throw error;
