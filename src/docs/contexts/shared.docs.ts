@@ -26,6 +26,10 @@ export function jsonContent(schema: OpenAPIV3_1.SchemaObject | OpenAPIV3_1.Refer
   return { "application/json": { schema, ...(example && { example }) } };
 }
 
+export const unauthorized = errorResponse("Missing, invalid or expired token");
+export const adminsOnly = errorResponse("Only admins can do this");
+export const invalidId = errorResponse("id must be a valid uuid");
+
 // The {id} of routes like /items/{id}
 export const idParameter: OpenAPIV3_1.ParameterObject = {
   name: "id",

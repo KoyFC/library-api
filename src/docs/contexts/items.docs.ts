@@ -1,6 +1,14 @@
 import type { OpenAPIV3_1 } from "openapi-types";
 import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
-import { type DocsPaths, errorResponse, idParameter, jsonContent } from "#docs/contexts/shared.docs.js";
+import {
+  type DocsPaths,
+  adminsOnly,
+  errorResponse,
+  idParameter,
+  invalidId,
+  jsonContent,
+  unauthorized,
+} from "#docs/contexts/shared.docs.js";
 
 const itemProperties = {
   id: { type: "string", format: "uuid" },
@@ -61,10 +69,7 @@ const filterParameters = {
 
 const itemContent = jsonContent({ $ref: "#/components/schemas/Item" });
 
-const unauthorized = errorResponse("Missing, invalid or expired token");
-const adminsOnly = errorResponse("Only admins can do this");
 const notFound = errorResponse("Item not found");
-const invalidId = errorResponse("id must be a valid uuid");
 
 export const itemPaths: DocsPaths = {
   "/items": {

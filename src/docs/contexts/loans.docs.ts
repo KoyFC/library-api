@@ -1,0 +1,128 @@
+import type { OpenAPIV3_1 } from "openapi-types";
+import type { Loan, LoanFilters, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
+import {
+  type DocsPaths,
+  adminsOnly,
+  errorResponse,
+  idParameter,
+  invalidId,
+  jsonContent,
+  unauthorized,
+} from "#docs/contexts/shared.docs.js";
+
+const loanProperties = {
+  id: { type: "string", format: "uuid" },
+  user_id: { type: "string", format: "uuid" },
+  item_id: { type: ["string", "null"], format: "uuid", description: "null if the item was permanently deleted" },
+  item_title: { type: "string" },
+  borrowed_at: { type: "string", format: "date-time" },
+  due_at: { type: "string", format: "date-time" },
+  returned_at: { type: ["string", "null"], format: "date-time", description: "null while it is on loan" },
+  overdue: { type: "boolean" },
+} satisfies Record<keyof Loan, OpenAPIV3_1.SchemaObject>;
+
+export const loanSchema: OpenAPIV3_1.SchemaObject = {
+  type: "object",
+  required: Object.keys(loanProperties),
+  properties: loanProperties,
+};
+
+// Only the fields that LoanWithUser adds to Loan
+const userOfLoanProperties = {
+  user_name: { type: "string" },
+  user_email: { type: "string", format: "email" },
+} satisfies Record<Exclude<keyof LoanWithUser, keyof Loan>, OpenAPIV3_1.SchemaObject>;
+
+// allOf means "a Loan and also these fields"
+export const loanWithUserSchema: OpenAPIV3_1.SchemaObject = {
+  allOf: [
+    { $ref: "#/components/schemas/Loan" },
+    { type: "object", required: Object.keys(userOfLoanProperties), properties: userOfLoanProperties },
+  ],
+};
+
+const filterParameters = {
+  user_id: {
+    name: "user_id",
+    in: "query",
+    description: "Only the loans of this user",
+    schema: { type: "string", format: "uuid" },
+  },
+  status: {
+    name: "status",
+    in: "query",
+    description: "active includes the overdue ones",
+    schema: { type: "string", enum: ["active", "overdue", "returned"] },
+  },
+} satisfies Record<keyof LoanFilters, OpenAPIV3_1.ParameterObject>;
+
+const loanContent = jsonContent({ $ref: "#/components/schemas/Loan" });
+
+export const loanPaths: DocsPaths = {
+  "/loans": {
+    get: {
+      tags: ["Loans"],
+      summary: "List every loan (admin)",
+      parameters: Object.values(filterParameters),
+      responses: {
+        200: {
+          description: "Loans, newest first",
+          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/LoanWithUser" } }),
+        },
+        400: errorResponse("Invalid filter"),
+        401: unauthorized,
+        403: adminsOnly,
+      },
+    },
+    post: {
+      tags: ["Loans"],
+      summary: "Borrow an item",
+      description: "The borrower is always the logged-in user",
+      requestBody: {
+        required: true,
+        content: jsonContent({
+          type: "object",
+          required: ["item_id"],
+          properties: { item_id: { type: "string", format: "uuid" } },
+        }),
+      },
+      responses: {
+        201: { description: "Item borrowed", content: loanContent },
+        400: errorResponse("item_id is missing or not a uuid"),
+        401: unauthorized,
+        404: errorResponse("The item doesn't exist or is hidden"),
+        409: errorResponse(
+          "No copies left, you already have it, you have an overdue loan or you reached the loan limit",
+        ),
+      },
+    },
+  },
+  "/loans/me": {
+    get: {
+      tags: ["Loans"],
+      summary: "List your loans",
+      responses: {
+        200: {
+          description: "Your loans, newest first",
+          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Loan" } }),
+        },
+        401: unauthorized,
+      },
+    },
+  },
+  "/loans/{id}/return": {
+    post: {
+      tags: ["Loans"],
+      summary: "Return a loan",
+      description: "Members return their own loans, admins can return anyone's",
+      parameters: [idParameter],
+      responses: {
+        200: { description: "Loan returned", content: loanContent },
+        400: invalidId,
+        401: unauthorized,
+        404: errorResponse("Loan not found, or it is someone else's and you are a member"),
+        409: errorResponse("This loan was already returned"),
+      },
+    },
+  },
+};
