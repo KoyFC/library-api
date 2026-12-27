@@ -2,11 +2,10 @@ import type { OpenAPIV3_1 } from "openapi-types";
 import type { LoginResult, RegisterInput } from "#contexts/auth/application/auth.service.js";
 import type { SessionTokens } from "#contexts/auth/application/session.service.js";
 import { type DocsPaths, errorResponse, jsonContent } from "#docs/contexts/shared.docs.js";
+import { userInputProperties } from "#docs/contexts/users.docs.js";
 
 const registerProperties = {
-  email: { type: "string", format: "email" },
-  password: { type: "string", minLength: 8, maxLength: 128 },
-  name: { type: "string", maxLength: 100 },
+  ...userInputProperties,
 } satisfies Record<keyof RegisterInput, OpenAPIV3_1.SchemaObject>;
 
 const tokenProperties = {
