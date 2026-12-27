@@ -11,8 +11,8 @@ export type Item = {
   created_at: Date;
 }
 
-// The database generates id and created_at automatically
-export type NewItem = Omit<Item, "id" | "created_at">;
+// The database generates id and created_at, and the API calculates available_copies
+export type NewItem = Omit<Item, "id" | "created_at" | "available_copies">;
 
 export type ItemFilters = {
   search?: string;

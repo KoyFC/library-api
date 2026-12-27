@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import type { ItemService, UpdateItemInput } from "#contexts/items/application/item.service.js";
+import type { ItemService } from "#contexts/items/application/item.service.js";
 import type { ItemFilters, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
-import { InvalidStockError, ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
+import { ItemNotFoundError, StockBelowLoansError } from "#contexts/items/domain/item.errors.js";
 import { HttpError } from "#utils/http-error.js";
 import { parseId } from "#utils/parse-id.js";
 
@@ -25,11 +25,7 @@ export class ItemController {
   }
 
   async create(req: Request, res: Response) {
-    const data = parseItemBody(req.body);
-    const newItem: NewItem = {
-      ...data,
-      available_copies: data.available_copies ?? data.total_copies,
-    };
+    const newItem = parseItemBody(req.body);
 
     try {
       const item = await this.itemService.create(newItem);
@@ -111,7 +107,7 @@ function parseCopies(value: unknown, field: string): number {
   return value;
 }
 
-function parseItemBody(body: unknown): UpdateItemInput {
+function parseItemBody(body: unknown): NewItem {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new HttpError(400, "Body must be a JSON object");
   }
@@ -125,20 +121,13 @@ function parseItemBody(body: unknown): UpdateItemInput {
     throw new HttpError(400, "description must be a string or null");
   }
 
-  const item: UpdateItemInput = {
+  return {
     type: data.type,
     title: parseString(data.title, "title"),
     creator: parseString(data.creator, "creator"),
     description: data.description ?? null,
     total_copies: parseCopies(data.total_copies, "total_copies"),
-  }
-
-  // Only set the key when it comes, because of exactOptionalPropertyTypes
-  if (data.available_copies !== undefined) {
-    item.available_copies = parseCopies(data.available_copies, "available_copies");
-  }
-
-  return item;
+  };
 }
 
 // The only place that knows which HTTP status each service error means.
@@ -148,8 +137,8 @@ function handleServiceError(error: unknown, res: Response): void {
     res.status(404).json({ message: error.message });
     return;
   }
-  if (error instanceof InvalidStockError) {
-    res.status(400).json({ message: error.message });
+  if (error instanceof StockBelowLoansError) {
+    res.status(409).json({ message: error.message });
     return;
   }
   throw error;

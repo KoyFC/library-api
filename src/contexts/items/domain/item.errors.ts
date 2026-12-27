@@ -5,9 +5,9 @@ export class ItemNotFoundError extends Error {
   }
 }
 
-export class InvalidStockError extends Error {
-  constructor(availableCopies: number, totalCopies: number) {
-    super(`available_copies (${availableCopies}) cannot be greater than total_copies (${totalCopies})`);
-    this.name = "InvalidStockError";
+export class StockBelowLoansError extends Error {
+  constructor() {
+    super("total_copies can't be lower than the copies on loan");
+    this.name = "StockBelowLoansError";
   }
 }

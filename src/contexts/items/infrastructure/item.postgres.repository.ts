@@ -1,8 +1,10 @@
 import type { IDatabase } from "pg-promise";
 import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
-import type { Repository } from "#contexts/shared/infrastructure/repository.contract.js";
+import { StockBelowLoansError } from "#contexts/items/domain/item.errors.js";
+import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
+import { CHECK_VIOLATION, hasPostgresCode } from "#utils/postgres-error.js";
 
-export class ItemPostgresRepository implements Repository<Item, NewItem, ItemFilters> {
+export class ItemPostgresRepository implements ItemRepository {
   constructor(private db: IDatabase<unknown>) {}
 
   findAll(filters: ItemFilters = {}): Promise<Item[]> {
@@ -32,35 +34,38 @@ export class ItemPostgresRepository implements Repository<Item, NewItem, ItemFil
     return this.db.oneOrNone<Item>("SELECT * FROM items WHERE id = $1", [id]);
   }
 
-  create(entity: NewItem): Promise<Item> {
+  // A new item has every copy available
+  create(item: NewItem): Promise<Item> {
     return this.db.one<Item>(
       `INSERT INTO items (type, title, creator, description, total_copies, available_copies)
-       VALUES ($<type>, $<title>, $<creator>, $<description>, $<total_copies>, $<available_copies>)
-       RETURNING *`,
-      entity,
-    );
-  }
-
-  async update(id: string, entity: Partial<NewItem>): Promise<Item | null> {
-    const existing = await this.findById(id);
-    if (!existing) {
-      return null;
-    }
-
-    const item: Item = { ...existing, ...entity, id };
-
-    return this.db.oneOrNone<Item>(
-      `UPDATE items
-       SET type = $<type>,
-        title = $<title>,
-        creator = $<creator>,
-        description = $<description>,
-        total_copies = $<total_copies>,
-        available_copies = $<available_copies>
-       WHERE id = $<id>
+       VALUES ($<type>, $<title>, $<creator>, $<description>, $<total_copies>, $<total_copies>)
        RETURNING *`,
       item,
     );
+  }
+
+  async update(id: string, item: NewItem): Promise<Item | null> {
+    try {
+      // available_copies moves with the total in the same UPDATE, so a loan at the same time isn't lost
+      return await this.db.oneOrNone<Item>(
+        `UPDATE items
+         SET type = $<type>,
+          title = $<title>,
+          creator = $<creator>,
+          description = $<description>,
+          total_copies = $<total_copies>,
+          available_copies = available_copies + ($<total_copies> - total_copies)
+         WHERE id = $<id>
+         RETURNING *`,
+        { ...item, id },
+      );
+    } catch (error) {
+      // The CHECK fails when available_copies would go below 0
+      if (hasPostgresCode(error, CHECK_VIOLATION)) {
+        throw new StockBelowLoansError();
+      }
+      throw error;
+    }
   }
 
   delete(id: string): Promise<boolean> {
