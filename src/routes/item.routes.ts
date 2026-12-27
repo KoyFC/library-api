@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { ItemController } from "#contexts/items/application/item.controller.js";
-import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
+import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
 import { requireAuth, requireRole } from "#middlewares/auth.middleware.js";
 
 export function itemRoutes(itemController: ItemController, authenticator: Authenticator) {

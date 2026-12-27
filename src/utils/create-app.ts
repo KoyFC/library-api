@@ -1,6 +1,6 @@
 import type { ItemController } from "#contexts/items/application/item.controller.js";
-import type { AuthController } from "#contexts/users/application/auth.controller.js";
-import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
+import type { AuthController } from "#contexts/auth/application/auth.controller.js";
+import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
 import type { UserController } from "#contexts/users/application/user.controller.js";
 import { corsMiddleware } from "#middlewares/cors.middleware.js";
 import { errorMiddleware } from "#middlewares/error.middleware.js";

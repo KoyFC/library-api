@@ -1,7 +1,7 @@
-import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
-import type { TokenSigner } from "#contexts/users/application/token-signer.js";
+import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
+import type { TokenSigner } from "#contexts/auth/infrastructure/token-signer.js";
 import { type PublicUser, toPublicUser } from "#contexts/users/domain/user.entity.js";
-import { InvalidTokenError } from "#contexts/users/domain/user.errors.js";
+import { InvalidTokenError } from "#contexts/auth/domain/auth.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 
 export class JwtAuthenticator implements Authenticator {

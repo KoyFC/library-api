@@ -1,16 +1,13 @@
 import type { Request, Response } from "express";
-import type { AuthService, RegisterInput } from "#contexts/users/application/auth.service.js";
+import type { AuthService, RegisterInput } from "#contexts/auth/application/auth.service.js";
 import {
   parseBodyObject,
   parseEmail,
   parseName,
   parsePassword,
 } from "#contexts/users/application/user.validation.js";
-import {
-  EmailAlreadyExistsError,
-  InvalidCredentialsError,
-  InvalidPasswordLengthError,
-} from "#contexts/users/domain/user.errors.js";
+import { InvalidCredentialsError } from "#contexts/auth/domain/auth.errors.js";
+import { EmailAlreadyExistsError, InvalidPasswordLengthError } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
 
 export class AuthController {

@@ -1,4 +1,4 @@
-import type { PasswordHasher } from "#contexts/users/application/password-hasher.js";
+import type { PasswordHasher } from "#contexts/auth/infrastructure/password-hasher.js";
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
 import { type NewUser, type PublicUser, toPublicUser, type UserRole } from "#contexts/users/domain/user.entity.js";

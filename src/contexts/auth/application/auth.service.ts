@@ -1,9 +1,9 @@
-import type { PasswordHasher } from "#contexts/users/application/password-hasher.js";
-import type { SessionService, SessionTokens } from "#contexts/users/application/session.service.js";
+import type { PasswordHasher } from "#contexts/auth/infrastructure/password-hasher.js";
+import type { SessionService, SessionTokens } from "#contexts/auth/application/session.service.js";
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
 import { type PublicUser, toPublicUser } from "#contexts/users/domain/user.entity.js";
-import { InvalidCredentialsError } from "#contexts/users/domain/user.errors.js";
+import { InvalidCredentialsError } from "#contexts/auth/domain/auth.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 
 export type RegisterInput = {

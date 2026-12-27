@@ -1,11 +1,11 @@
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { AuthService } from "#contexts/users/application/auth.service.js";
-import { PasswordHasher } from "#contexts/users/application/password-hasher.js";
-import { SessionService } from "#contexts/users/application/session.service.js";
-import { TokenSigner } from "#contexts/users/application/token-signer.js";
+import { AuthService } from "#contexts/auth/application/auth.service.js";
+import { PasswordHasher } from "#contexts/auth/infrastructure/password-hasher.js";
+import { SessionService } from "#contexts/auth/application/session.service.js";
+import { TokenSigner } from "#contexts/auth/infrastructure/token-signer.js";
 import { isValidEmail } from "#contexts/users/domain/email.js";
-import { SessionPostgresRepository } from "#contexts/users/infrastructure/session.postgres.repository.js";
+import { SessionPostgresRepository } from "#contexts/auth/infrastructure/session.postgres.repository.js";
 import { UserPostgresRepository } from "#contexts/users/infrastructure/user.postgres.repository.js";
 import { PostgresDatabaseSingleton } from "#utils/db.js";
 

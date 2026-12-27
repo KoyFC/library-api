@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Authenticator } from "#contexts/users/application/authenticator.contract.js";
+import type { Authenticator } from "#contexts/auth/application/authenticator.contract.js";
 import type { PublicUser, UserRole } from "#contexts/users/domain/user.entity.js";
-import { InvalidTokenError } from "#contexts/users/domain/user.errors.js";
+import { InvalidTokenError } from "#contexts/auth/domain/auth.errors.js";
 import { HttpError } from "#utils/http-error.js";
 
 const BEARER_REGEX = /^Bearer +(\S+)$/i;

@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import { InvalidTokenError } from "#contexts/users/domain/user.errors.js";
+import { InvalidTokenError } from "#contexts/auth/domain/auth.errors.js";
 
 const ALGORITHM = "HS256";
 

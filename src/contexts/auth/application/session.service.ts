@@ -1,7 +1,7 @@
-import { createSecret, formatRefreshToken, hashSecret } from "#contexts/users/application/refresh-token.js";
-import type { TokenSigner } from "#contexts/users/application/token-signer.js";
-import type { Session } from "#contexts/users/domain/session.entity.js";
-import type { SessionRepository } from "#contexts/users/infrastructure/session.repository.contract.js";
+import { createSecret, formatRefreshToken, hashSecret } from "#contexts/auth/infrastructure/refresh-token.js";
+import type { TokenSigner } from "#contexts/auth/infrastructure/token-signer.js";
+import type { Session } from "#contexts/auth/domain/session.entity.js";
+import type { SessionRepository } from "#contexts/auth/infrastructure/session.repository.contract.js";
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
