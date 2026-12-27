@@ -12,3 +12,11 @@ export class InvalidTokenError extends Error {
     this.name = "InvalidTokenError";
   }
 }
+
+// Same message whether it is unknown, expired or already used
+export class InvalidRefreshTokenError extends Error {
+  constructor() {
+    super("Invalid or expired refresh token");
+    this.name = "InvalidRefreshTokenError";
+  }
+}

@@ -6,12 +6,16 @@ import {
   parseName,
   parsePassword,
 } from "#contexts/users/application/user.validation.js";
-import { InvalidCredentialsError } from "#contexts/auth/domain/auth.errors.js";
+import type { SessionService } from "#contexts/auth/application/session.service.js";
+import { InvalidCredentialsError, InvalidRefreshTokenError } from "#contexts/auth/domain/auth.errors.js";
 import { EmailAlreadyExistsError, InvalidPasswordLengthError } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
 
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private sessionService: SessionService,
+  ) {}
 
   async register(req: Request, res: Response) {
     const input = parseRegisterBody(req.body);
@@ -30,6 +34,17 @@ export class AuthController {
     try {
       const result = await this.authService.login(email, password);
       res.json(result);
+    } catch (error) {
+      handleServiceError(error, res);
+    }
+  }
+
+  async refresh(req: Request, res: Response) {
+    const refreshToken = parseRefreshBody(req.body);
+
+    try {
+      const tokens = await this.sessionService.refresh(refreshToken);
+      res.json(tokens);
     } catch (error) {
       handleServiceError(error, res);
     }
@@ -55,6 +70,14 @@ function parseLoginBody(body: unknown): { email: string; password: string } {
   };
 }
 
+function parseRefreshBody(body: unknown): string {
+  const { refresh_token } = parseBodyObject(body);
+  if (typeof refresh_token !== "string" || refresh_token === "") {
+    throw new HttpError(400, "refresh_token must be a non-empty string");
+  }
+  return refresh_token;
+}
+
 // The only place that knows which HTTP status each auth error means.
 // Anything else is rethrown, so the error middleware turns it into a 500.
 function handleServiceError(error: unknown, res: Response): void {
@@ -62,7 +85,7 @@ function handleServiceError(error: unknown, res: Response): void {
     res.status(409).json({ message: error.message });
     return;
   }
-  if (error instanceof InvalidCredentialsError) {
+  if (error instanceof InvalidCredentialsError || error instanceof InvalidRefreshTokenError) {
     res.status(401).json({ message: error.message });
     return;
   }

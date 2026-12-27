@@ -9,3 +9,6 @@ export type Session = {
 
 // The database generates the other fields
 export type NewSession = Pick<Session, "user_id" | "token_hash" | "expires_at">;
+
+// What changes each time a session is refreshed
+export type SessionRotation = Pick<Session, "token_hash" | "expires_at">;

@@ -1,5 +1,5 @@
 import type { IDatabase } from "pg-promise";
-import type { NewSession, Session } from "#contexts/auth/domain/session.entity.js";
+import type { NewSession, Session, SessionRotation } from "#contexts/auth/domain/session.entity.js";
 import type { SessionRepository } from "#contexts/auth/infrastructure/session.repository.contract.js";
 
 export class SessionPostgresRepository implements SessionRepository {
@@ -14,6 +14,17 @@ export class SessionPostgresRepository implements SessionRepository {
        VALUES ($<user_id>, $<token_hash>, $<expires_at>)
        RETURNING *`,
       session,
+    );
+  }
+
+  // A single UPDATE, so two requests with the same token can't both win
+  rotate(id: string, currentHash: string, next: SessionRotation): Promise<Session | null> {
+    return this.db.oneOrNone<Session>(
+      `UPDATE sessions
+       SET token_hash = $<token_hash>, expires_at = $<expires_at>, rotated_at = now()
+       WHERE id = $<id> AND token_hash = $<currentHash> AND expires_at > now()
+       RETURNING *`,
+      { ...next, id, currentHash },
     );
   }
 }

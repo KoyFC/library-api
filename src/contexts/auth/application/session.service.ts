@@ -1,5 +1,6 @@
-import { createSecret, formatRefreshToken, hashSecret } from "#contexts/auth/infrastructure/refresh-token.js";
+import { createSecret, formatRefreshToken, hashSecret, parseRefreshToken } from "#contexts/auth/infrastructure/refresh-token.js";
 import type { TokenSigner } from "#contexts/auth/infrastructure/token-signer.js";
+import { InvalidRefreshTokenError } from "#contexts/auth/domain/auth.errors.js";
 import type { Session } from "#contexts/auth/domain/session.entity.js";
 import type { SessionRepository } from "#contexts/auth/infrastructure/session.repository.contract.js";
 
@@ -24,6 +25,24 @@ export class SessionService {
       token_hash: hashSecret(secret),
       expires_at: this.nextExpiry(),
     });
+
+    return this.issueTokens(session, secret);
+  }
+
+  async refresh(refreshToken: string): Promise<SessionTokens> {
+    const current = parseRefreshToken(refreshToken);
+    if (!current) {
+      throw new InvalidRefreshTokenError();
+    }
+
+    const secret = createSecret();
+    const session = await this.sessionRepository.rotate(current.sessionId, hashSecret(current.secret), {
+      token_hash: hashSecret(secret),
+      expires_at: this.nextExpiry(),
+    });
+    if (!session) {
+      throw new InvalidRefreshTokenError();
+    }
 
     return this.issueTokens(session, secret);
   }
