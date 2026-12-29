@@ -1,8 +1,10 @@
-import type { Item, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemFilters, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
 import type { BaseRepository } from "#contexts/shared/infrastructure/repository.contract.js";
 
 /** update takes a NewItem, because an item is always replaced whole */
 export interface ItemRepository extends BaseRepository<Item, NewItem, ItemQuery, NewItem> {
+  /** How many items match the filters, ignoring pages */
+  count(filters: ItemFilters): Promise<number>;
   /**
    * Marks the item as hidden, keeping the first date if it already was
    *

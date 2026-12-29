@@ -24,7 +24,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/auth/login` | Returns a token, a refresh token and the user |
 | POST | `/auth/refresh` | Exchanges a refresh token for new tokens |
 | POST | `/auth/logout` | Ends the session (204) |
-| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available`, `hidden`. Optional order: `sort`, `order` |
+| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available`, `hidden`. Optional order: `sort`, `order`. Pages: `limit`, `offset` |
 | GET | `/items/:id` | Gets one item |
 | POST | `/items` | Creates an item (201) |
 | PUT | `/items/:id` | Replaces an item |
@@ -52,6 +52,17 @@ Order for `GET /items`:
 
 - `sort`: `title` (default), `creator`, `available` (copies left) or `added` (creation date). Ties are sorted by title.
 - `order`: `asc` (default) or `desc`.
+
+`GET /items` returns one page:
+
+- `limit`: items per page, from 1 to 100 (12 by default).
+- `offset`: items to skip, from 0 (default) to 1000000.
+
+```json
+{ "items": [], "total": 48 }
+```
+
+`total` counts every item that matches the filters, so there are more pages if `offset` plus the items received is lower than `total`.
 
 Body for `POST /items` and `PUT /items/:id`:
 

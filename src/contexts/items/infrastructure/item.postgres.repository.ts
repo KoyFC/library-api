@@ -1,5 +1,5 @@
 import type { IDatabase } from "pg-promise";
-import type { Item, ItemQuery, ItemSort, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemFilters, ItemQuery, ItemSort, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   ItemNotFoundError,
   ItemNotHiddenError,
@@ -17,37 +17,56 @@ const SORT_COLUMNS: Record<ItemSort, string> = {
   added: "created_at",
 };
 
+// Shared by the list and the total, so they always match
+function buildFilters(filters: ItemFilters) {
+  // ILIKE is LIKE without case sensitivity. % is so that '%harry%' matches 'harry' anywhere in the string
+  const conditions: string[] = [];
+
+  if (filters.search) {
+    conditions.push("(title ILIKE $<search> OR creator ILIKE $<search>)");
+  }
+  if (filters.type) {
+    conditions.push("type = $<type>");
+  }
+  if (filters.available) {
+    conditions.push("available_copies > 0");
+  }
+  if (filters.hidden !== undefined) {
+    conditions.push(filters.hidden ? "hidden_at IS NOT NULL" : "hidden_at IS NULL");
+  }
+
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    values: {
+      // Escape \, % and _ so the user's input isn't treated as wildcards
+      search: filters.search ? `%${filters.search.replace(/[\\%_]/g, "\\$&")}%` : null,
+      type: filters.type ?? null,
+    },
+  };
+}
+
 export class ItemPostgresRepository implements ItemRepository {
   constructor(private db: IDatabase<unknown>) {}
 
   findAll(query: ItemQuery = {}): Promise<Item[]> {
-    // ILIKE is LIKE without case sensitivity. % is so that '%harry%' matches 'harry' anywhere in the string
-    const conditions: string[] = [];
-
-    if (query.search) {
-      conditions.push("(title ILIKE $<search> OR creator ILIKE $<search>)");
-    }
-    if (query.type) {
-      conditions.push("type = $<type>");
-    }
-    if (query.available) {
-      conditions.push("available_copies > 0");
-    }
-    if (query.hidden !== undefined) {
-      conditions.push(query.hidden ? "hidden_at IS NOT NULL" : "hidden_at IS NULL");
-    }
-
-    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-
+    const { where, values } = buildFilters(query);
     const column = SORT_COLUMNS[query.sort ?? "title"];
     const direction = query.order === "desc" ? "DESC" : "ASC";
 
-    // title and id break ties, so the order is always the same
-    return this.db.any<Item>(`SELECT * FROM items ${where} ORDER BY ${column} ${direction}, title, id`, {
-      // Escape \, % and _ so the user's input isn't treated as wildcards
-      search: query.search ? `%${query.search.replace(/[\\%_]/g, "\\$&")}%` : null,
-      type: query.type ?? null,
-    });
+    // title and id break ties, so an item is never on two pages. A null limit means no limit
+    return this.db.any<Item>(
+      `SELECT * FROM items ${where}
+       ORDER BY ${column} ${direction}, title, id
+       LIMIT $<limit> OFFSET $<offset>`,
+      { ...values, limit: query.limit ?? null, offset: query.offset ?? 0 },
+    );
+  }
+
+  async count(filters: ItemFilters): Promise<number> {
+    const { where, values } = buildFilters(filters);
+    // ::int because count comes back as a string
+    const { total } = await this.db.one<{ total: number }>(`SELECT count(*)::int AS total FROM items ${where}`, values);
+    return total;
   }
 
   findById(id: string): Promise<Item | null> {

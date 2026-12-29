@@ -29,4 +29,12 @@ export type SortOrder = "asc" | "desc";
 export type ItemQuery = ItemFilters & {
   sort?: ItemSort;
   order?: SortOrder;
+  limit?: number;
+  offset?: number;
+}
+
+export type ItemPage = {
+  items: Item[];
+  // Every item that matches the filters, not only this page
+  total: number;
 }

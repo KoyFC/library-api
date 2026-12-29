@@ -1,5 +1,5 @@
 import type { OpenAPIV3_1 } from "openapi-types";
-import type { Item, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemPage, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   type DocsPaths,
   adminsOnly,
@@ -26,6 +26,17 @@ export const itemSchema: OpenAPIV3_1.SchemaObject = {
   type: "object",
   required: Object.keys(itemProperties),
   properties: itemProperties,
+};
+
+const itemPageProperties = {
+  items: { type: "array", items: { $ref: "#/components/schemas/Item" } },
+  total: { type: "integer", minimum: 0, description: "Every item that matches the filters, not only this page" },
+} satisfies Record<keyof ItemPage, OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject>;
+
+export const itemPageSchema: OpenAPIV3_1.SchemaObject = {
+  type: "object",
+  required: Object.keys(itemPageProperties),
+  properties: itemPageProperties,
 };
 
 const newItemProperties = {
@@ -77,6 +88,18 @@ const queryParameters = {
     description: "Ascending or descending",
     schema: { type: "string", enum: ["asc", "desc"], default: "asc" },
   },
+  limit: {
+    name: "limit",
+    in: "query",
+    description: "Items per page",
+    schema: { type: "integer", minimum: 1, maximum: 100, default: 12 },
+  },
+  offset: {
+    name: "offset",
+    in: "query",
+    description: "Items to skip",
+    schema: { type: "integer", minimum: 0, maximum: 1000000, default: 0 },
+  },
 } satisfies Record<keyof ItemQuery, OpenAPIV3_1.ParameterObject>;
 
 const itemContent = jsonContent({ $ref: "#/components/schemas/Item" });
@@ -91,10 +114,10 @@ export const itemPaths: DocsPaths = {
       parameters: Object.values(queryParameters),
       responses: {
         200: {
-          description: "Items in the requested order",
-          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Item" } }),
+          description: "One page of items in the requested order",
+          content: jsonContent({ $ref: "#/components/schemas/ItemPage" }),
         },
-        400: errorResponse("Invalid filter or order"),
+        400: errorResponse("Invalid parameter"),
         401: unauthorized,
       },
     },

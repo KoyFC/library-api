@@ -11,6 +11,10 @@ import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
 import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 100;
+const MAX_OFFSET = 1_000_000;
+
 export class ItemController {
   constructor(private itemService: ItemService) {}
 
@@ -20,8 +24,7 @@ export class ItemController {
     if (!isAdmin(res)) {
       query.hidden = false;
     }
-    const items = await this.itemService.findAll(query);
-    res.json(items);
+    res.json(await this.itemService.findPage(query));
   }
 
   async findById(req: Request<{ id: string }>, res: Response) {
@@ -113,8 +116,17 @@ function isItemSort(value: unknown): value is ItemSort {
   return value === "title" || value === "creator" || value === "available" || value === "added";
 }
 
+function parseInteger(value: unknown, field: string, min: number, max: number): number {
+  // Only digits, because Number() also accepts "", "1e3" or "0x10"
+  const number = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(number >= min && number <= max)) {
+    throw new HttpError(400, `${field} must be an integer from ${min} to ${max}`);
+  }
+  return number;
+}
+
 function parseItemQuery(query: Request["query"]): ItemQuery {
-  const { sort = "title", order = "asc" } = query;
+  const { sort = "title", order = "asc", limit, offset } = query;
 
   if (!isItemSort(sort)) {
     throw new HttpError(400, 'sort must be "title", "creator", "available" or "added"');
@@ -123,7 +135,13 @@ function parseItemQuery(query: Request["query"]): ItemQuery {
     throw new HttpError(400, 'order must be "asc" or "desc"');
   }
 
-  return { ...parseFilters(query), sort, order };
+  return {
+    ...parseFilters(query),
+    sort,
+    order,
+    limit: limit === undefined ? DEFAULT_LIMIT : parseInteger(limit, "limit", 1, MAX_LIMIT),
+    offset: offset === undefined ? 0 : parseInteger(offset, "offset", 0, MAX_OFFSET),
+  };
 }
 
 function parseFilters(query: Request["query"]): ItemFilters {
