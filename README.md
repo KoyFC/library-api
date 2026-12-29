@@ -24,7 +24,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/auth/login` | Returns a token, a refresh token and the user |
 | POST | `/auth/refresh` | Exchanges a refresh token for new tokens |
 | POST | `/auth/logout` | Ends the session (204) |
-| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available`, `hidden` |
+| GET | `/items` | Lists the catalog. Optional filters: `search`, `type`, `available`, `hidden`. Optional order: `sort`, `order` |
 | GET | `/items/:id` | Gets one item |
 | POST | `/items` | Creates an item (201) |
 | PUT | `/items/:id` | Replaces an item |
@@ -47,6 +47,11 @@ Filters for `GET /items`:
 - `type`: `book` or `game`.
 - `available`: `true` to show only items with copies left.
 - `hidden`: `true` for only hidden items, `false` for only visible ones. It's ignored for members, who never see hidden items.
+
+Order for `GET /items`:
+
+- `sort`: `title` (default), `creator`, `available` (copies left) or `added` (creation date). Ties are sorted by title.
+- `order`: `asc` (default) or `desc`.
 
 Body for `POST /items` and `PUT /items/:id`:
 

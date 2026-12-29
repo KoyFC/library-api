@@ -1,5 +1,5 @@
 import type { OpenAPIV3_1 } from "openapi-types";
-import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   type DocsPaths,
   adminsOnly,
@@ -45,7 +45,7 @@ const itemBody: OpenAPIV3_1.RequestBodyObject = {
   ),
 };
 
-const filterParameters = {
+const queryParameters = {
   search: {
     name: "search",
     in: "query",
@@ -65,7 +65,19 @@ const filterParameters = {
     description: "true for only hidden items, false for only visible ones. Ignored for members",
     schema: { type: "boolean" },
   },
-} satisfies Record<keyof ItemFilters, OpenAPIV3_1.ParameterObject>;
+  sort: {
+    name: "sort",
+    in: "query",
+    description: "available sorts by copies left, added by creation date. Ties are sorted by title",
+    schema: { type: "string", enum: ["title", "creator", "available", "added"], default: "title" },
+  },
+  order: {
+    name: "order",
+    in: "query",
+    description: "Ascending or descending",
+    schema: { type: "string", enum: ["asc", "desc"], default: "asc" },
+  },
+} satisfies Record<keyof ItemQuery, OpenAPIV3_1.ParameterObject>;
 
 const itemContent = jsonContent({ $ref: "#/components/schemas/Item" });
 
@@ -76,13 +88,13 @@ export const itemPaths: DocsPaths = {
     get: {
       tags: ["Items"],
       summary: "List the catalog",
-      parameters: Object.values(filterParameters),
+      parameters: Object.values(queryParameters),
       responses: {
         200: {
-          description: "Items ordered by title",
+          description: "Items in the requested order",
           content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Item" } }),
         },
-        400: errorResponse("Invalid filter"),
+        400: errorResponse("Invalid filter or order"),
         401: unauthorized,
       },
     },

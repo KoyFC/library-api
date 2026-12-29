@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import type { ItemService } from "#contexts/items/application/item.service.js";
-import type { ItemFilters, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { ItemFilters, ItemQuery, ItemSort, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   ItemNotFoundError,
   ItemNotHiddenError,
@@ -15,12 +15,12 @@ export class ItemController {
   constructor(private itemService: ItemService) {}
 
   async findAll(req: Request, res: Response) {
-    const filters = parseFilters(req.query);
+    const query = parseItemQuery(req.query);
     // After parsing, so a member can't ask for hidden items
     if (!isAdmin(res)) {
-      filters.hidden = false;
+      query.hidden = false;
     }
-    const items = await this.itemService.findAll(filters);
+    const items = await this.itemService.findAll(query);
     res.json(items);
   }
 
@@ -107,6 +107,23 @@ function parseForce(value: unknown): boolean {
 
 function isItemType(value: unknown): value is ItemType {
   return value === "book" || value === "game";
+}
+
+function isItemSort(value: unknown): value is ItemSort {
+  return value === "title" || value === "creator" || value === "available" || value === "added";
+}
+
+function parseItemQuery(query: Request["query"]): ItemQuery {
+  const { sort = "title", order = "asc" } = query;
+
+  if (!isItemSort(sort)) {
+    throw new HttpError(400, 'sort must be "title", "creator", "available" or "added"');
+  }
+  if (order !== "asc" && order !== "desc") {
+    throw new HttpError(400, 'order must be "asc" or "desc"');
+  }
+
+  return { ...parseFilters(query), sort, order };
 }
 
 function parseFilters(query: Request["query"]): ItemFilters {

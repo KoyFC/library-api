@@ -22,3 +22,11 @@ export type ItemFilters = {
   available?: boolean;
   hidden?: boolean;
 }
+
+export type ItemSort = "title" | "creator" | "available" | "added";
+export type SortOrder = "asc" | "desc";
+
+export type ItemQuery = ItemFilters & {
+  sort?: ItemSort;
+  order?: SortOrder;
+}

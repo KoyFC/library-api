@@ -1,12 +1,12 @@
-import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 
 export class ItemService {
   constructor(private itemRepository: ItemRepository) {}
 
-  findAll(filters?: ItemFilters): Promise<Item[]> {
-    return this.itemRepository.findAll(filters);
+  findAll(query?: ItemQuery): Promise<Item[]> {
+    return this.itemRepository.findAll(query);
   }
 
   async findById(id: string, includeHidden: boolean): Promise<Item> {

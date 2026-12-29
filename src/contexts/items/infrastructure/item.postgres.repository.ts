@@ -1,5 +1,5 @@
 import type { IDatabase } from "pg-promise";
-import type { Item, ItemFilters, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemQuery, ItemSort, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   ItemNotFoundError,
   ItemNotHiddenError,
@@ -9,32 +9,44 @@ import {
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 import { CHECK_VIOLATION, hasPostgresCode } from "#utils/postgres-error.js";
 
+// Only these names reach the SQL, never the text the client sent
+const SORT_COLUMNS: Record<ItemSort, string> = {
+  title: "title",
+  creator: "creator",
+  available: "available_copies",
+  added: "created_at",
+};
+
 export class ItemPostgresRepository implements ItemRepository {
   constructor(private db: IDatabase<unknown>) {}
 
-  findAll(filters: ItemFilters = {}): Promise<Item[]> {
+  findAll(query: ItemQuery = {}): Promise<Item[]> {
     // ILIKE is LIKE without case sensitivity. % is so that '%harry%' matches 'harry' anywhere in the string
     const conditions: string[] = [];
 
-    if (filters.search) {
+    if (query.search) {
       conditions.push("(title ILIKE $<search> OR creator ILIKE $<search>)");
     }
-    if (filters.type) {
+    if (query.type) {
       conditions.push("type = $<type>");
     }
-    if (filters.available) {
+    if (query.available) {
       conditions.push("available_copies > 0");
     }
-    if (filters.hidden !== undefined) {
-      conditions.push(filters.hidden ? "hidden_at IS NOT NULL" : "hidden_at IS NULL");
+    if (query.hidden !== undefined) {
+      conditions.push(query.hidden ? "hidden_at IS NOT NULL" : "hidden_at IS NULL");
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    return this.db.any<Item>(`SELECT * FROM items ${where} ORDER BY title, id`, {
+    const column = SORT_COLUMNS[query.sort ?? "title"];
+    const direction = query.order === "desc" ? "DESC" : "ASC";
+
+    // title and id break ties, so the order is always the same
+    return this.db.any<Item>(`SELECT * FROM items ${where} ORDER BY ${column} ${direction}, title, id`, {
       // Escape \, % and _ so the user's input isn't treated as wildcards
-      search: filters.search ? `%${filters.search.replace(/[\\%_]/g, "\\$&")}%` : null,
-      type: filters.type ?? null,
+      search: query.search ? `%${query.search.replace(/[\\%_]/g, "\\$&")}%` : null,
+      type: query.type ?? null,
     });
   }
 
