@@ -57,3 +57,12 @@ export class LoanActionNotAllowedError extends LoanConflictError {
     this.name = "LoanActionNotAllowedError";
   }
 }
+
+export class ReservationWaitError extends LoanConflictError {
+  constructor(minutes: number) {
+    // Rounded up, so it never asks to try again too soon
+    const [amount, unit] = minutes < 60 ? [minutes, "minute"] : [Math.ceil(minutes / 60), "hour"];
+    super(`You can reserve this item again in ${amount} ${unit}${amount === 1 ? "" : "s"}`);
+    this.name = "ReservationWaitError";
+  }
+}
