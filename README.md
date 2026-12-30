@@ -178,6 +178,7 @@ A loan looks like this:
   "reason": null,
   "pickup_pending": false,
   "needs_review": false,
+  "expires_at": null,
   "status_since": "2026-01-01T10:00:00.000Z",
   "borrowed_at": "2026-01-01T10:00:00.000Z",
   "due_at": "2026-01-15T10:00:00.000Z",
@@ -191,7 +192,7 @@ A loan looks like this:
 - A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
 - You can have up to `MAX_ACTIVE_LOANS` items on loan or reserved (3 by default), and one copy of each.
 - With an overdue loan you can't borrow more until its return is confirmed, or until you report it if it was not late yet.
-- `status` is `reserved`, `on_loan`, `pickup_disputed`, `return_reported`, `return_disputed`, `returned`, `rejected`, `cancelled`, `voided` or `lost`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
+- `status` is `reserved`, `on_loan`, `pickup_disputed`, `return_reported`, `return_disputed`, `returned`, `rejected`, `cancelled`, `expired`, `voided` or `lost`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
 - `POST /loans/:id/actions` takes `{ "action": "...", "reason": "..." }`. What you can do depends on the status:
 
 | Action | Who | From | What it does |
@@ -216,7 +217,7 @@ A loan looks like this:
 
 ## Reservations and returns
 
-**Being built.** Some of these rules are not in the code yet: expiry and waiting times. These are the rules, and why.
+These are the rules, and why.
 
 The code can't know who is telling the truth. It only records who did what and when, so that a person can decide.
 
@@ -237,6 +238,8 @@ Reserving is `POST /loans`. Everything after that goes through `POST /loans/:id/
 | Rejecting a reservation needs a reason, which the member sees | A rejection leaves a trace |
 | A reservation can be handed over to someone who has since become overdue, and the admin is warned | A person decides |
 | A member can answer "I got it" or "I didn't get it" within 3 days. No answer means delivered. An admin keeps the loan, giving a reason, or voids it | A wrong hand-over can be disputed, and silence blocks nothing |
+
+There is no scheduled job: expired reservations are closed just before a request to `/loans` or `/items` reads or uses them, dated when they expired.
 
 ### Returning
 
@@ -297,6 +300,7 @@ Before `db:init`, put your Supabase session pooler URI in `DATABASE_URI` (Connec
 - `npm run db:init`: create the tables
 - `npm run admin:create`: create an admin, or promote a registered user
 - `npm run check`: type-check, and compare the docs with the routes
+- `npm test`: run the tests
 - `npm run docs:check`: only compare the docs with the routes
 - `npm run build`: compile to `dist/`
 - `npm start`: run the compiled code

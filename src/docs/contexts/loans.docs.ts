@@ -100,7 +100,7 @@ export const loanPaths: DocsPaths = {
         401: unauthorized,
         404: errorResponse("The item doesn't exist or is hidden"),
         409: errorResponse(
-          "No copies left, you already have it, you have an overdue loan or you reached the loan limit",
+          "No copies left, you already have it, you have an overdue loan, you reached the loan limit or you have to wait",
         ),
       },
     },
