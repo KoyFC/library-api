@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { LoanService } from "#contexts/loans/application/loan.service.js";
+import { LOAN_ACTION_NAMES, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
 import { LOAN_STATUSES, type LoanFilters, type LoanStatusFilter } from "#contexts/loans/domain/loan.entity.js";
 import { LoanConflictError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
@@ -33,6 +34,18 @@ export class LoanController {
     }
   }
 
+  async runAction(req: Request<{ id: string }>, res: Response) {
+    const id = parseId(req.params.id);
+    const name = parseAction(req.body);
+    const user = res.locals.user as PublicUser;
+
+    try {
+      res.json(await this.loanService.runAction(id, name, user.id));
+    } catch (error) {
+      handleServiceError(error, res);
+    }
+  }
+
   async returnLoan(req: Request<{ id: string }>, res: Response) {
     const id = parseId(req.params.id);
     const actor = res.locals.user as PublicUser;
@@ -43,6 +56,15 @@ export class LoanController {
       handleServiceError(error, res);
     }
   }
+}
+
+function parseAction(body: unknown): LoanActionName {
+  const action = (body as { action?: unknown } | undefined)?.action;
+  const name = LOAN_ACTION_NAMES.find((candidate) => candidate === action);
+  if (!name) {
+    throw new HttpError(400, `action must be one of: ${LOAN_ACTION_NAMES.join(", ")}`);
+  }
+  return name;
 }
 
 function parseFilters(query: Request["query"]): LoanFilters {

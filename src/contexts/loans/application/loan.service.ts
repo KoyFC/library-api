@@ -1,3 +1,4 @@
+import { LOAN_ACTIONS, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
 import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 import { LoanActionNotAllowedError, LoanNotFoundError, LoanNotOnLoanError } from "#contexts/loans/domain/loan.errors.js";
@@ -16,6 +17,21 @@ export class LoanService {
 
   findByUser(userId: string): Promise<Loan[]> {
     return this.loanRepository.findByUser(userId);
+  }
+
+  async runAction(id: string, name: LoanActionName, actorId: string): Promise<Loan> {
+    const action = LOAN_ACTIONS[name];
+    const loan = await this.loanRepository.findById(id);
+    // Someone else's loan looks like it doesn't exist
+    if (!loan || loan.user_id !== actorId) {
+      throw new LoanNotFoundError();
+    }
+
+    const changed = await this.loanRepository.transition(loan, action, actorId);
+    if (!changed) {
+      throw new LoanActionNotAllowedError(action.conflict);
+    }
+    return changed;
   }
 
   // "return" is a reserved word, hence the name

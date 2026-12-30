@@ -1,4 +1,5 @@
 import type { OpenAPIV3_1 } from "openapi-types";
+import { LOAN_ACTION_NAMES } from "#contexts/loans/domain/loan-actions.js";
 import { LOAN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { Loan, LoanFilters, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import {
@@ -110,6 +111,29 @@ export const loanPaths: DocsPaths = {
           content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Loan" } }),
         },
         401: unauthorized,
+      },
+    },
+  },
+  "/loans/{id}/actions": {
+    post: {
+      tags: ["Loans"],
+      summary: "Do something with a loan",
+      description: "cancel: the person who reserved gives the copy back, only while it is reserved",
+      parameters: [idParameter],
+      requestBody: {
+        required: true,
+        content: jsonContent({
+          type: "object",
+          required: ["action"],
+          properties: { action: { type: "string", enum: [...LOAN_ACTION_NAMES] } },
+        }),
+      },
+      responses: {
+        200: { description: "The loan after the action", content: loanContent },
+        400: errorResponse("Unknown action or id"),
+        401: unauthorized,
+        404: errorResponse("Loan not found, or it is someone else's"),
+        409: errorResponse("The status of the loan doesn't allow it"),
       },
     },
   },
