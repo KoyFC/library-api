@@ -1,3 +1,4 @@
+import { OPEN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { IDatabase } from "pg-promise";
 import type { Item, ItemFilters, ItemQuery, ItemSort, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
@@ -133,8 +134,8 @@ export class ItemPostgresRepository implements ItemRepository {
 
       // ::int because count comes back as a string
       const { count } = await t.one<{ count: number }>(
-        "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND status IN ('reserved', 'on_loan')",
-        [id],
+        "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND status IN ($2:csv)",
+        [id, OPEN_STATUSES],
       );
       if (count > 0 && !force) {
         throw new ItemOnLoanError(count);

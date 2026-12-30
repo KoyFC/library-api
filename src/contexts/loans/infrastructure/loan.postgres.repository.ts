@@ -1,6 +1,7 @@
 import type { IDatabase, ITask } from "pg-promise";
 import type { Item } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
+import { OPEN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { Loan, LoanEventType, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanAction } from "#contexts/loans/domain/loan-actions.js";
 import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
@@ -8,7 +9,9 @@ import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
-const OVERDUE = "loans.status = 'on_loan' AND loans.due_at <= now()";
+// While a return is reported, lateness stops at the date of the report
+const OVERDUE = `loans.status IN ('on_loan', 'return_reported')
+  AND loans.due_at <= COALESCE(loans.frozen_at, now())`;
 const REASON = "SELECT reason FROM loan_events WHERE loan_id = loans.id ORDER BY created_at DESC LIMIT 1";
 const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason`;
 
@@ -35,8 +38,8 @@ export class LoanPostgresRepository implements LoanRepository {
       await t.one("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
 
       const currentLoans = await t.any<Loan>(
-        `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND status IN ('reserved', 'on_loan')`,
-        [userId],
+        `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND status IN ($2:csv)`,
+        [userId, OPEN_STATUSES],
       );
       assertCanBorrow(currentLoans, itemId, rules.maxActiveLoans);
 
