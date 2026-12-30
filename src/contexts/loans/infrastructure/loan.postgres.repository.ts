@@ -36,6 +36,12 @@ const DATE_CHANGES: Partial<Record<LoanEventType, string>> = {
   handed_over: "borrowed_at = now(), due_at = now() + $<loanDays> * interval '1 day'",
   return_reported: "frozen_at = now()",
   report_withdrawn: "frozen_at = NULL",
+  pickup_disputed: "frozen_at = now()",
+  pickup_kept: "frozen_at = NULL",
+  voided: "frozen_at = NULL",
+  not_returned: "frozen_at = NULL", // It was late all along
+  lost: "frozen_at = NULL",
+  found: "returned_at = now()",
   // A confirmed return counts from the day it was reported
   returned: "returned_at = COALESCE(frozen_at, now()), frozen_at = NULL",
 };
@@ -105,6 +111,7 @@ export class LoanPostgresRepository implements LoanRepository {
     details: { reason?: string | undefined; loanDays: number },
   ): Promise<Loan | null> {
     const dates = DATE_CHANGES[action.event];
+    const window = action.onlyWhilePickupPending ? ` AND ${PICKUP_PENDING}` : "";
 
     return this.db.tx(async (t) => {
       // Item before loan, the same order as the other transactions
@@ -113,17 +120,18 @@ export class LoanPostgresRepository implements LoanRepository {
       // Only one request can leave a status, so copies and history change once
       const changed = await t.oneOrNone<{ id: string }>(
         `UPDATE loans SET status = $<to>, status_since = now()${dates ? `, ${dates}` : ""}
-         WHERE id = $<id> AND status IN ($<from:csv>)
+         WHERE id = $<id> AND status IN ($<from:csv>)${window}
          RETURNING id`,
         { id: loan.id, to: action.to, from: action.from, loanDays: details.loanDays },
       );
       if (!changed) return null;
 
       // Changes nothing if the item was permanently deleted
-      await t.none("UPDATE items SET available_copies = available_copies + $1 WHERE id = $2", [
-        action.availableCopies,
-        loan.item_id,
-      ]);
+      await t.none(
+        `UPDATE items SET total_copies = total_copies + $1, available_copies = available_copies + $2
+         WHERE id = $3`,
+        [action.totalCopies ?? 0, action.availableCopies, loan.item_id],
+      );
       await addEvent(t, loan.id, action.event, actorId, details.reason);
       // Read after the event, so it brings the new reason
       return t.one<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [loan.id]);

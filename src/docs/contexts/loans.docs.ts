@@ -121,10 +121,7 @@ export const loanPaths: DocsPaths = {
     post: {
       tags: ["Loans"],
       summary: "Do something with a loan",
-      description: "cancel: the person who reserved gives the copy back. " +
-        "hand_over (admins): the loan starts now. reject (admins): needs a reason. Those three only while reserved. " +
-        "report_return: the borrower says it is back. withdraw_report: takes that back. " +
-        "confirm_return (admins): the copy comes back, with or without a report",
+      description: "Who can do each action and from which status is in the README",
       parameters: [idParameter],
       requestBody: {
         required: true,
@@ -133,7 +130,7 @@ export const loanPaths: DocsPaths = {
           required: ["action"],
           properties: {
             action: { type: "string", enum: [...LOAN_ACTION_NAMES] },
-            reason: { type: "string", maxLength: 500, description: "Only for reject" },
+            reason: { type: "string", maxLength: 500, description: "Required by reject, keep_loan, not_received, not_returned and mark_lost" },
           },
         }),
       },
