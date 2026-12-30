@@ -191,24 +191,32 @@ A loan looks like this:
 - A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
 - You can have up to `MAX_ACTIVE_LOANS` items on loan or reserved (3 by default), and one copy of each.
 - With an overdue loan you can't borrow more until its return is confirmed, or until you report it if it was not late yet.
+- `status` is `reserved`, `on_loan`, `pickup_disputed`, `return_reported`, `return_disputed`, `returned`, `rejected`, `cancelled`, `voided` or `lost`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
 - `POST /loans/:id/actions` takes `{ "action": "...", "reason": "..." }`. What you can do depends on the status:
 
 | Action | Who | From | What it does |
 |---|---|---|---|
 | `cancel` | Who reserved | `reserved` | The copy comes back |
 | `hand_over` | Admin | `reserved` | The loan starts now |
-| `reject` | Admin, `reason` required | `reserved` | The copy comes back and the member sees why |
-| `report_return` | Borrower | `on_loan` | Becomes `return_reported`. The copy stays out and lateness is frozen |
+| `reject` | Admin, `reason` | `reserved` | The copy comes back and the member sees why |
+| `confirm_pickup` | Borrower | `on_loan`, within 3 days | Says they got it |
+| `dispute_pickup` | Borrower | `on_loan`, within 3 days | `pickup_disputed`, lateness frozen |
+| `keep_loan` | Admin, `reason` | `pickup_disputed` | Back to `on_loan` |
+| `void_loan` | Admin | `pickup_disputed` | `voided`, the copy comes back |
+| `report_return` | Borrower | `on_loan` | `return_reported`. The copy stays out, lateness frozen |
 | `withdraw_report` | Borrower | `return_reported` | Back to `on_loan` |
-| `confirm_return` | Admin | `on_loan`, `return_reported` | `returned`, dated when it was reported, and the copy comes back |
-- `status` is `reserved`, `on_loan`, `returned`, `rejected` or `cancelled`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
+| `confirm_return` | Admin | `on_loan`, `return_reported`, `return_disputed` | `returned`, dated when it was reported |
+| `not_received` | Admin, `reason` | `return_reported` | `return_disputed`, goes to review |
+| `not_returned` | Admin, `reason` | `return_disputed` | Back to `on_loan`, lateness counts again |
+| `mark_lost` | Admin, `reason` | `on_loan` and the disputed or reported ones | `lost`, one copy less in total |
+| `mark_found` | Admin | `lost` | `returned`, the copy comes back |
 
 `POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. An action the status doesn't allow gets 409, and someone else's loan looks like it doesn't exist (404).
 
 
 ## Reservations and returns
 
-**Being built.** Some of these rules are not in the code yet: expiry, waiting times, disagreements, reviews and lost items. These are the rules, and why.
+**Being built.** Some of these rules are not in the code yet: expiry and waiting times. These are the rules, and why.
 
 The code can't know who is telling the truth. It only records who did what and when, so that a person can decide.
 
@@ -238,7 +246,7 @@ Reserving is `POST /loans`. Everything after that goes through `POST /loans/:id/
 | A report does not put the copy back in the catalog | The member could be lying |
 | An admin can't delete a report: they confirm it, or mark "not received" with a reason | Staying silent would be rejecting without a trace |
 | A report never expires. After 3 days without an answer, or when the admin disagrees, it goes to review | Neither side wins by waiting |
-| A review is done by an admin who is neither the borrower nor the one who disagreed. If there is no such admin, any admin can do it | A second opinion, without cases stuck forever |
+| A review, including closing it as lost, is done by an admin who is neither the borrower nor the one who disagreed. If there is no such admin, any admin can do it | A second opinion, without cases stuck forever |
 | While a report or a "didn't get it" is open, lateness is frozen at its date, and the loan still counts | The admin's delay is not the member's fault |
 | Confirmed returns count as returned on the report date. If the review decides it was not returned, lateness counts as usual | A false report does not forgive the delay |
 | Nothing is confirmed by time alone | Otherwise reporting and waiting would be enough to keep the item |
