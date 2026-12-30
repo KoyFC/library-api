@@ -1,9 +1,13 @@
 import type { HandOverAction } from "#contexts/loans/domain/hand-over-action.js";
 import { LOAN_ACTIONS, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
+import { canSettle } from "#contexts/loans/domain/loan-review.js";
 import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 import { LoanActionForbiddenError, LoanActionNotAllowedError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
+
+// Closing a case under review, in any way, needs the second opinion
+const REVIEW_DECISIONS: LoanActionName[] = ["confirm_return", "not_returned", "mark_lost"];
 
 export class LoanService {
   constructor(
@@ -33,6 +37,13 @@ export class LoanService {
     }
     if (action.who === "admin" && actor.role !== "admin") {
       throw new LoanActionForbiddenError();
+    }
+
+    if (loan.needs_review && REVIEW_DECISIONS.includes(name)) {
+      const reviewers = await this.loanRepository.findReviewers(loan);
+      if (!canSettle(name, actor.id, loan.user_id, reviewers)) {
+        throw new LoanActionForbiddenError("Another admin has to review this");
+      }
     }
 
     const changed = await this.loanRepository.transition(loan, action, actor.id, {

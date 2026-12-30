@@ -4,6 +4,7 @@ import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import { OPEN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { Loan, LoanEventType, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanAction } from "#contexts/loans/domain/loan-actions.js";
+import type { Reviewers } from "#contexts/loans/domain/loan-review.js";
 import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
 import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
@@ -102,6 +103,22 @@ export class LoanPostgresRepository implements LoanRepository {
 
   findById(id: string): Promise<Loan | null> {
     return this.db.oneOrNone<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [id]);
+  }
+
+  findReviewers(loan: Loan): Promise<Reviewers> {
+    return this.db.one<Reviewers>(
+      `WITH disputer AS (
+         -- Only about the latest report
+         SELECT (SELECT actor_id FROM loan_events WHERE loan_id = $1 AND type = 'not_received'
+                 AND created_at > (SELECT max(created_at) FROM loan_events WHERE loan_id = $1 AND type = 'return_reported')
+                 ORDER BY created_at DESC LIMIT 1) AS id
+       )
+       SELECT id AS disputer_id,
+         EXISTS (SELECT 1 FROM users
+           WHERE role = 'admin' AND users.id <> $2 AND users.id IS DISTINCT FROM disputer.id) AS has_other
+       FROM disputer`,
+      [loan.id, loan.user_id],
+    );
   }
 
   transition(

@@ -6,8 +6,8 @@ export class LoanNotFoundError extends Error {
 }
 
 export class LoanActionForbiddenError extends Error {
-  constructor() {
-    super("Only admins can do this");
+  constructor(message = "Only admins can do this") {
+    super(message);
     this.name = "LoanActionForbiddenError";
   }
 }

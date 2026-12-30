@@ -1,3 +1,4 @@
+import type { Reviewers } from "#contexts/loans/domain/loan-review.js";
 import type { LoanAction } from "#contexts/loans/domain/loan-actions.js";
 import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 
@@ -13,6 +14,7 @@ export interface LoanRepository {
   findByUser(userId: string): Promise<Loan[]>;
   /** null if it doesn't exist */
   findById(id: string): Promise<Loan | null>;
+  findReviewers(loan: Loan): Promise<Reviewers>;
   /**
    * Moves the loan to another status, changes the stock and records it, all or nothing
    *
