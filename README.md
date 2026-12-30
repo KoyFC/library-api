@@ -190,7 +190,13 @@ A loan looks like this:
 - A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
 - You can have up to `MAX_ACTIVE_LOANS` items on loan or reserved (3 by default), and one copy of each.
 - With an overdue loan you can't borrow more until you return it.
-- `POST /loans/:id/actions` takes `{ "action": "cancel" }`. Only the person who reserved can cancel, while it is `reserved`, and the copy comes back.
+- `POST /loans/:id/actions` takes `{ "action": "...", "reason": "..." }`. All of these only work while it is `reserved`:
+
+| Action | Who | What it does |
+|---|---|---|
+| `cancel` | Who reserved | The copy comes back |
+| `hand_over` | Admin | The loan starts now |
+| `reject` | Admin, `reason` required | The copy comes back and the member sees why |
 - `POST /loans/:id/return` takes no body. Members return their own loans, admins can return anyone's.
 - `status` is `reserved`, `on_loan`, `returned`, `rejected` or `cancelled`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
 

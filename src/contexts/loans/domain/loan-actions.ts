@@ -12,7 +12,7 @@ export type LoanAction = {
   conflict: string; // Shown when the status doesn't allow it
 };
 
-export const LOAN_ACTION_NAMES = ["cancel"] as const;
+export const LOAN_ACTION_NAMES = ["cancel", "hand_over", "reject"] as const;
 
 export type LoanActionName = (typeof LOAN_ACTION_NAMES)[number];
 
@@ -23,6 +23,24 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "cancelled",
     event: "cancelled",
     availableCopies: 1,
+    conflict: "This reservation is no longer pending",
+  },
+  hand_over: {
+    who: "admin",
+    from: ["reserved"],
+    to: "on_loan",
+    event: "handed_over",
+    availableCopies: 0,
+    startsLoan: true,
+    conflict: "This reservation is no longer pending",
+  },
+  reject: {
+    who: "admin",
+    from: ["reserved"],
+    to: "rejected",
+    event: "rejected",
+    availableCopies: 1,
+    needsReason: true,
     conflict: "This reservation is no longer pending",
   },
 };

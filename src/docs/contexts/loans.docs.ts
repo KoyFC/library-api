@@ -119,20 +119,25 @@ export const loanPaths: DocsPaths = {
     post: {
       tags: ["Loans"],
       summary: "Do something with a loan",
-      description: "cancel: the person who reserved gives the copy back, only while it is reserved",
+      description: "cancel: the person who reserved gives the copy back. " +
+        "hand_over (admins): the loan starts now. reject (admins): needs a reason. All only while it is reserved",
       parameters: [idParameter],
       requestBody: {
         required: true,
         content: jsonContent({
           type: "object",
           required: ["action"],
-          properties: { action: { type: "string", enum: [...LOAN_ACTION_NAMES] } },
+          properties: {
+            action: { type: "string", enum: [...LOAN_ACTION_NAMES] },
+            reason: { type: "string", maxLength: 500, description: "Only for reject" },
+          },
         }),
       },
       responses: {
         200: { description: "The loan after the action", content: loanContent },
-        400: errorResponse("Unknown action or id"),
+        400: errorResponse("Unknown action or id, or missing reason"),
         401: unauthorized,
+        403: errorResponse("Only admins can do this"),
         404: errorResponse("Loan not found, or it is someone else's"),
         409: errorResponse("The status of the loan doesn't allow it"),
       },
