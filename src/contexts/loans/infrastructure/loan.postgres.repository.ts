@@ -10,6 +10,7 @@ import { assertCanBorrow, assertNoReservationWait } from "#contexts/loans/domain
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
+const RESERVATION_DAYS = 1;
 const PICKUP_DAYS = 3; // To say "I didn't get it"
 const REVIEW_DAYS = 3; // A report nobody answered goes to review
 
@@ -24,9 +25,13 @@ const PICKUP_PENDING = `loans.status = 'on_loan'
     AND type IN ('pickup_confirmed', 'pickup_disputed', 'return_reported'))`;
 const NEEDS_REVIEW = `loans.status = 'return_disputed'
   OR (loans.status = 'return_reported' AND loans.status_since <= now() - interval '${REVIEW_DAYS} days')`;
+const EXPIRES_AT = `CASE WHEN loans.status = 'reserved'
+  THEN loans.status_since + interval '${RESERVATION_DAYS} days' END`;
+const EXPIRED = `status = 'reserved' AND status_since <= now() - interval '${RESERVATION_DAYS} days'`;
 const REASON = "SELECT reason FROM loan_events WHERE loan_id = loans.id ORDER BY created_at DESC LIMIT 1";
 const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason,
-  (${PICKUP_PENDING}) AS pickup_pending, (${NEEDS_REVIEW}) AS needs_review`;
+  (${PICKUP_PENDING}) AS pickup_pending, (${NEEDS_REVIEW}) AS needs_review,
+  ${EXPIRES_AT} AS expires_at`;
 
 // Reservations have no loan date yet
 const NEWEST_FIRST = "COALESCE(loans.borrowed_at, loans.status_since) DESC, loans.id";

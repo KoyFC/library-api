@@ -9,6 +9,7 @@ export type Loan = {
   due_at: Date | null;
   returned_at: Date | null;
   overdue: boolean; // Calculated by the query, not stored
+  expires_at: Date | null; // Only while reserved
   reason: string | null; // Why it was last changed, from loan_events
   pickup_pending: boolean; // The borrower can still say if they got it
   needs_review: boolean; // Disagreement, or a report nobody answered

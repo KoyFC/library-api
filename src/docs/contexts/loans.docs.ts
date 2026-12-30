@@ -26,6 +26,7 @@ const loanProperties = {
   needs_review: { type: "boolean", description: "Disagreement, or a report nobody answered" },
   returned_at: { type: ["string", "null"], format: "date-time", description: "null unless it is returned" },
   overdue: { type: "boolean" },
+  expires_at: { type: ["string", "null"], format: "date-time", description: "Only while reserved" },
 } satisfies Record<keyof Loan, OpenAPIV3_1.SchemaObject>;
 
 export const loanSchema: OpenAPIV3_1.SchemaObject = {
