@@ -6,7 +6,7 @@ import type { Loan, LoanEventType, LoanFilters, LoanRules, LoanWithUser } from "
 import type { LoanAction } from "#contexts/loans/domain/loan-actions.js";
 import type { Reviewers } from "#contexts/loans/domain/loan-review.js";
 import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
-import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
+import { assertCanBorrow, assertNoReservationWait } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
@@ -70,6 +70,18 @@ export class LoanPostgresRepository implements LoanRepository {
         [userId, OPEN_STATUSES],
       );
       assertCanBorrow(currentLoans, itemId, rules.maxActiveLoans);
+
+      // Rejected ones don't count: that was the admin's decision. status_since is when they closed
+      const closed = await t.any<{ status_since: Date }>(
+        `SELECT status_since FROM loans
+         WHERE user_id = $1 AND item_id = $2 AND status IN ('cancelled', 'expired')
+           AND status_since > now() - interval '30 days'`,
+        [userId, itemId],
+      );
+      assertNoReservationWait(
+        closed.map((loan) => loan.status_since),
+        new Date(),
+      );
 
       // Checks and subtracts at once, so two requests can't take the last copy
       const item = await t.oneOrNone<Item>(
