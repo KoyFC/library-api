@@ -2,11 +2,13 @@ import type { LoanEventType, LoanStatus } from "#contexts/loans/domain/loan.enti
 
 /** A change of status, with what it does to the stock and the history */
 export type LoanAction = {
-  who: "owner";
+  who: "owner" | "admin";
   from: LoanStatus[];
   to: LoanStatus;
   event: LoanEventType;
   availableCopies: number; // Added to the item
+  startsLoan?: boolean; // Sets borrowed_at and due_at
+  needsReason?: boolean;
   conflict: string; // Shown when the status doesn't allow it
 };
 

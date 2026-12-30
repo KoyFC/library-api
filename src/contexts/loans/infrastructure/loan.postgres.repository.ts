@@ -16,8 +16,13 @@ const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason`;
 const NEWEST_FIRST = "COALESCE(loans.borrowed_at, loans.status_since) DESC, loans.id";
 
 // In the same transaction as the change it records
-function addEvent(t: ITask<unknown>, loanId: string, type: LoanEventType, actorId: string) {
-  return t.none("INSERT INTO loan_events (loan_id, type, actor_id) VALUES ($1, $2, $3)", [loanId, type, actorId]);
+function addEvent(t: ITask<unknown>, loanId: string, type: LoanEventType, actorId: string, reason?: string) {
+  return t.none("INSERT INTO loan_events (loan_id, type, actor_id, reason) VALUES ($1, $2, $3, $4)", [
+    loanId,
+    type,
+    actorId,
+    reason ?? null,
+  ]);
 }
 
 export class LoanPostgresRepository implements LoanRepository {
@@ -69,27 +74,38 @@ export class LoanPostgresRepository implements LoanRepository {
     return this.db.oneOrNone<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [id]);
   }
 
-  transition(loan: Loan, action: LoanAction, actorId: string): Promise<Loan | null> {
+  transition(
+    loan: Loan,
+    action: LoanAction,
+    actorId: string,
+    details: { reason?: string | undefined; loanDays: number },
+  ): Promise<Loan | null> {
+    // Only values from here, nothing from the request
+    const loanDates = action.startsLoan
+      ? ", borrowed_at = now(), due_at = now() + $<loanDays> * interval '1 day'"
+      : "";
+
     return this.db.tx(async (t) => {
       // Item before loan, the same order as the other transactions
       await t.oneOrNone("SELECT id FROM items WHERE id = $1 FOR UPDATE", [loan.item_id]);
 
       // Only one request can leave a status, so copies and history change once
-      const changed = await t.oneOrNone<Loan>(
-        `UPDATE loans SET status = $<to>, status_since = now()
+      const changed = await t.oneOrNone<{ id: string }>(
+        `UPDATE loans SET status = $<to>, status_since = now()${loanDates}
          WHERE id = $<id> AND status IN ($<from:csv>)
-         RETURNING ${LOAN_COLUMNS}`,
-        { id: loan.id, to: action.to, from: action.from },
+         RETURNING id`,
+        { id: loan.id, to: action.to, from: action.from, loanDays: details.loanDays },
       );
-      if (changed) {
-        // Changes nothing if the item was permanently deleted
-        await t.none("UPDATE items SET available_copies = available_copies + $1 WHERE id = $2", [
-          action.availableCopies,
-          loan.item_id,
-        ]);
-        await addEvent(t, loan.id, action.event, actorId);
-      }
-      return changed;
+      if (!changed) return null;
+
+      // Changes nothing if the item was permanently deleted
+      await t.none("UPDATE items SET available_copies = available_copies + $1 WHERE id = $2", [
+        action.availableCopies,
+        loan.item_id,
+      ]);
+      await addEvent(t, loan.id, action.event, actorId, details.reason);
+      // Read after the event, so it brings the new reason
+      return t.one<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [loan.id]);
     });
   }
 

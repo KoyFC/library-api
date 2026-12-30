@@ -5,6 +5,13 @@ export class LoanNotFoundError extends Error {
   }
 }
 
+export class LoanActionForbiddenError extends Error {
+  constructor() {
+    super("Only admins can do this");
+    this.name = "LoanActionForbiddenError";
+  }
+}
+
 // Valid requests that the current loans or stock don't allow
 export class LoanConflictError extends Error {}
 

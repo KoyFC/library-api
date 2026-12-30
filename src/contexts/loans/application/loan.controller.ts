@@ -1,12 +1,14 @@
 import type { Request, Response } from "express";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { LoanService } from "#contexts/loans/application/loan.service.js";
-import { LOAN_ACTION_NAMES, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
+import { LOAN_ACTION_NAMES, LOAN_ACTIONS, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
 import { LOAN_STATUSES, type LoanFilters, type LoanStatusFilter } from "#contexts/loans/domain/loan.entity.js";
-import { LoanConflictError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
+import { LoanActionForbiddenError, LoanConflictError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
 import { parseBodyObject, parseId } from "#utils/request-parsers.js";
+
+const MAX_REASON_LENGTH = 500;
 
 export class LoanController {
   constructor(private loanService: LoanService) {}
@@ -37,10 +39,11 @@ export class LoanController {
   async runAction(req: Request<{ id: string }>, res: Response) {
     const id = parseId(req.params.id);
     const name = parseAction(req.body);
+    const reason = parseReason(req.body, name);
     const user = res.locals.user as PublicUser;
 
     try {
-      res.json(await this.loanService.runAction(id, name, user.id));
+      res.json(await this.loanService.runAction(id, name, user, reason));
     } catch (error) {
       handleServiceError(error, res);
     }
@@ -65,6 +68,18 @@ function parseAction(body: unknown): LoanActionName {
     throw new HttpError(400, `action must be one of: ${LOAN_ACTION_NAMES.join(", ")}`);
   }
   return name;
+}
+
+// Only kept for the actions that ask for it
+function parseReason(body: unknown, name: LoanActionName): string | undefined {
+  if (!LOAN_ACTIONS[name].needsReason) return undefined;
+
+  const reason = (body as { reason?: unknown } | undefined)?.reason;
+  const text = typeof reason === "string" ? reason.trim() : "";
+  if (!text || text.length > MAX_REASON_LENGTH) {
+    throw new HttpError(400, `reason is required, up to ${MAX_REASON_LENGTH} characters`);
+  }
+  return text;
 }
 
 function parseFilters(query: Request["query"]): LoanFilters {
@@ -103,6 +118,10 @@ function isStatusFilter(value: unknown): value is LoanStatusFilter {
 function handleServiceError(error: unknown, res: Response): void {
   if (error instanceof ItemNotFoundError || error instanceof LoanNotFoundError) {
     res.status(404).json({ message: error.message });
+    return;
+  }
+  if (error instanceof LoanActionForbiddenError) {
+    res.status(403).json({ message: error.message });
     return;
   }
   if (error instanceof LoanConflictError) {

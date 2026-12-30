@@ -24,7 +24,7 @@ export type LoanStatus = (typeof LOAN_STATUSES)[number];
 
 export type LoanStatusFilter = LoanStatus | "overdue";
 
-export type LoanEventType = "reserved" | "cancelled" | "returned" | "rejected";
+export type LoanEventType = "reserved" | "handed_over" | "cancelled" | "returned" | "rejected";
 
 export type LoanFilters = {
   user_id?: string;

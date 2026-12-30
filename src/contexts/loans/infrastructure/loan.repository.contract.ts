@@ -18,7 +18,12 @@ export interface LoanRepository {
    *
    * @returns null if the loan was not in a status the action starts from
    */
-  transition(loan: Loan, action: LoanAction, actorId: string): Promise<Loan | null>;
+  transition(
+    loan: Loan,
+    action: LoanAction,
+    actorId: string,
+    details: { reason?: string | undefined; loanDays: number },
+  ): Promise<Loan | null>;
   /**
    * Closes the loan and gives the copy back, all or nothing
    *
