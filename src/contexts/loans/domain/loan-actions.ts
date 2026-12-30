@@ -7,12 +7,11 @@ export type LoanAction = {
   to: LoanStatus;
   event: LoanEventType;
   availableCopies: number; // Added to the item
-  startsLoan?: boolean; // Sets borrowed_at and due_at
   needsReason?: boolean;
   conflict: string; // Shown when the status doesn't allow it
 };
 
-export const LOAN_ACTION_NAMES = ["cancel", "hand_over", "reject"] as const;
+export const LOAN_ACTION_NAMES = ["cancel", "hand_over", "reject", "report_return", "withdraw_report", "confirm_return"] as const;
 
 export type LoanActionName = (typeof LOAN_ACTION_NAMES)[number];
 
@@ -31,7 +30,6 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "on_loan",
     event: "handed_over",
     availableCopies: 0,
-    startsLoan: true,
     conflict: "This reservation is no longer pending",
   },
   reject: {
@@ -42,5 +40,30 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     availableCopies: 1,
     needsReason: true,
     conflict: "This reservation is no longer pending",
+  },
+  report_return: {
+    who: "owner",
+    from: ["on_loan"],
+    to: "return_reported",
+    event: "return_reported",
+    availableCopies: 0, // The copy comes back when an admin confirms
+    conflict: "This item is not on loan",
+  },
+  withdraw_report: {
+    who: "owner",
+    from: ["return_reported"],
+    to: "on_loan",
+    event: "report_withdrawn",
+    availableCopies: 0,
+    conflict: "This return is no longer waiting for confirmation",
+  },
+  // From on_loan too: an admin can record a return nobody reported
+  confirm_return: {
+    who: "admin",
+    from: ["on_loan", "return_reported"],
+    to: "returned",
+    event: "returned",
+    availableCopies: 1,
+    conflict: "This item is not on loan",
   },
 };

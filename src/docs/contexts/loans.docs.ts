@@ -120,7 +120,9 @@ export const loanPaths: DocsPaths = {
       tags: ["Loans"],
       summary: "Do something with a loan",
       description: "cancel: the person who reserved gives the copy back. " +
-        "hand_over (admins): the loan starts now. reject (admins): needs a reason. All only while it is reserved",
+        "hand_over (admins): the loan starts now. reject (admins): needs a reason. Those three only while reserved. " +
+        "report_return: the borrower says it is back. withdraw_report: takes that back. " +
+        "confirm_return (admins): the copy comes back, with or without a report",
       parameters: [idParameter],
       requestBody: {
         required: true,

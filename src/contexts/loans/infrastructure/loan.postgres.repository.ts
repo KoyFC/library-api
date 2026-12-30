@@ -19,6 +19,15 @@ const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason`;
 const NEWEST_FIRST = "COALESCE(loans.borrowed_at, loans.status_since) DESC, loans.id";
 
 // In the same transaction as the change it records
+// The dates each event changes. Fixed text, nothing from the request
+const DATE_CHANGES: Partial<Record<LoanEventType, string>> = {
+  handed_over: "borrowed_at = now(), due_at = now() + $<loanDays> * interval '1 day'",
+  return_reported: "frozen_at = now()",
+  report_withdrawn: "frozen_at = NULL",
+  // A confirmed return counts from the day it was reported
+  returned: "returned_at = COALESCE(frozen_at, now()), frozen_at = NULL",
+};
+
 function addEvent(t: ITask<unknown>, loanId: string, type: LoanEventType, actorId: string, reason?: string) {
   return t.none("INSERT INTO loan_events (loan_id, type, actor_id, reason) VALUES ($1, $2, $3, $4)", [
     loanId,
@@ -83,10 +92,7 @@ export class LoanPostgresRepository implements LoanRepository {
     actorId: string,
     details: { reason?: string | undefined; loanDays: number },
   ): Promise<Loan | null> {
-    // Only values from here, nothing from the request
-    const loanDates = action.startsLoan
-      ? ", borrowed_at = now(), due_at = now() + $<loanDays> * interval '1 day'"
-      : "";
+    const dates = DATE_CHANGES[action.event];
 
     return this.db.tx(async (t) => {
       // Item before loan, the same order as the other transactions
@@ -94,7 +100,7 @@ export class LoanPostgresRepository implements LoanRepository {
 
       // Only one request can leave a status, so copies and history change once
       const changed = await t.oneOrNone<{ id: string }>(
-        `UPDATE loans SET status = $<to>, status_since = now()${loanDates}
+        `UPDATE loans SET status = $<to>, status_since = now()${dates ? `, ${dates}` : ""}
          WHERE id = $<id> AND status IN ($<from:csv>)
          RETURNING id`,
         { id: loan.id, to: action.to, from: action.from, loanDays: details.loanDays },
