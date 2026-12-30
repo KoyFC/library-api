@@ -9,7 +9,8 @@ import type { LoanRepository } from "#contexts/loans/infrastructure/loan.reposit
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
 const OVERDUE = "loans.status = 'on_loan' AND loans.due_at <= now()";
-const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue`;
+const REASON = "SELECT reason FROM loan_events WHERE loan_id = loans.id ORDER BY created_at DESC LIMIT 1";
+const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason`;
 
 // Reservations have no loan date yet
 const NEWEST_FIRST = "COALESCE(loans.borrowed_at, loans.status_since) DESC, loans.id";

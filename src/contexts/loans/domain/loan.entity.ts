@@ -9,6 +9,7 @@ export type Loan = {
   due_at: Date | null;
   returned_at: Date | null;
   overdue: boolean; // Calculated by the query, not stored
+  reason: string | null; // Why it was last changed, from loan_events
 };
 
 export type LoanRules = {
