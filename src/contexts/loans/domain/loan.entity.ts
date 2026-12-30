@@ -10,6 +10,8 @@ export type Loan = {
   returned_at: Date | null;
   overdue: boolean; // Calculated by the query, not stored
   reason: string | null; // Why it was last changed, from loan_events
+  pickup_pending: boolean; // The borrower can still say if they got it
+  needs_review: boolean; // Disagreement, or a report nobody answered
 };
 
 export type LoanRules = {

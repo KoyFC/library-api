@@ -21,7 +21,9 @@ const loanProperties = {
   status_since: { type: "string", format: "date-time" },
   borrowed_at: { type: ["string", "null"], format: "date-time", description: "null until it is handed over" },
   due_at: { type: ["string", "null"], format: "date-time", description: "null until it is handed over" },
-  reason: { type: ["string", "null"], description: "Why it was rejected" },
+  reason: { type: ["string", "null"], description: "Why it was last changed, when the action asked" },
+  pickup_pending: { type: "boolean", description: "The borrower can still say if they got it" },
+  needs_review: { type: "boolean", description: "Disagreement, or a report nobody answered" },
   returned_at: { type: ["string", "null"], format: "date-time", description: "null unless it is returned" },
   overdue: { type: "boolean" },
 } satisfies Record<keyof Loan, OpenAPIV3_1.SchemaObject>;

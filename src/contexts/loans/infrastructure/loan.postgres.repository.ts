@@ -9,11 +9,23 @@ import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
 
 // Overdue is worked out on each read, so nothing has to update it when the date passes
-// While a return is reported, lateness stops at the date of the report
-const OVERDUE = `loans.status IN ('on_loan', 'return_reported')
+const PICKUP_DAYS = 3; // To say "I didn't get it"
+const REVIEW_DAYS = 3; // A report nobody answered goes to review
+
+// While a return is reported or a pickup disputed, lateness stops at that date
+const OVERDUE = `loans.status IN ('on_loan', 'pickup_disputed', 'return_reported', 'return_disputed')
   AND loans.due_at <= COALESCE(loans.frozen_at, now())`;
+// Loans from before the hand-over existed have no such event. Reporting a return means you got it
+const PICKUP_PENDING = `loans.status = 'on_loan'
+  AND EXISTS (SELECT 1 FROM loan_events WHERE loan_id = loans.id AND type = 'handed_over'
+    AND created_at > now() - interval '${PICKUP_DAYS} days')
+  AND NOT EXISTS (SELECT 1 FROM loan_events WHERE loan_id = loans.id
+    AND type IN ('pickup_confirmed', 'pickup_disputed', 'return_reported'))`;
+const NEEDS_REVIEW = `loans.status = 'return_disputed'
+  OR (loans.status = 'return_reported' AND loans.status_since <= now() - interval '${REVIEW_DAYS} days')`;
 const REASON = "SELECT reason FROM loan_events WHERE loan_id = loans.id ORDER BY created_at DESC LIMIT 1";
-const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason`;
+const LOAN_COLUMNS = `loans.*, (${OVERDUE}) AS overdue, (${REASON}) AS reason,
+  (${PICKUP_PENDING}) AS pickup_pending, (${NEEDS_REVIEW}) AS needs_review`;
 
 // Reservations have no loan date yet
 const NEWEST_FIRST = "COALESCE(loans.borrowed_at, loans.status_since) DESC, loans.id";

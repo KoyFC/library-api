@@ -176,6 +176,8 @@ A loan looks like this:
   "item_title": "Dune",
   "status": "on_loan",
   "reason": null,
+  "pickup_pending": false,
+  "needs_review": false,
   "status_since": "2026-01-01T10:00:00.000Z",
   "borrowed_at": "2026-01-01T10:00:00.000Z",
   "due_at": "2026-01-15T10:00:00.000Z",
