@@ -2,6 +2,7 @@ import type { IDatabase, ITask } from "pg-promise";
 import type { Item } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { Loan, LoanEventType, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
+import type { LoanAction } from "#contexts/loans/domain/loan-actions.js";
 import { NoCopiesLeftError } from "#contexts/loans/domain/loan.errors.js";
 import { assertCanBorrow } from "#contexts/loans/domain/loan-policy.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
@@ -67,21 +68,46 @@ export class LoanPostgresRepository implements LoanRepository {
     return this.db.oneOrNone<Loan>(`SELECT ${LOAN_COLUMNS} FROM loans WHERE id = $1`, [id]);
   }
 
-  markReturned(loan: Loan): Promise<Loan | null> {
+  transition(loan: Loan, action: LoanAction, actorId: string): Promise<Loan | null> {
     return this.db.tx(async (t) => {
       // Item before loan, the same order as the other transactions
       await t.oneOrNone("SELECT id FROM items WHERE id = $1 FOR UPDATE", [loan.item_id]);
 
-      // Only one request can go from NULL to a date, so the copy is added back once
+      // Only one request can leave a status, so copies and history change once
+      const changed = await t.oneOrNone<Loan>(
+        `UPDATE loans SET status = $<to>, status_since = now()
+         WHERE id = $<id> AND status IN ($<from:csv>)
+         RETURNING ${LOAN_COLUMNS}`,
+        { id: loan.id, to: action.to, from: action.from },
+      );
+      if (changed) {
+        // Changes nothing if the item was permanently deleted
+        await t.none("UPDATE items SET available_copies = available_copies + $1 WHERE id = $2", [
+          action.availableCopies,
+          loan.item_id,
+        ]);
+        await addEvent(t, loan.id, action.event, actorId);
+      }
+      return changed;
+    });
+  }
+
+  markReturned(loan: Loan, actorId: string): Promise<Loan | null> {
+    return this.db.tx(async (t) => {
+      // Item before loan, the same order as the other transactions
+      await t.oneOrNone("SELECT id FROM items WHERE id = $1 FOR UPDATE", [loan.item_id]);
+
+      // Only one request can leave "on_loan", so the copy is added back once
       const returned = await t.oneOrNone<Loan>(
-        `UPDATE loans SET returned_at = now()
-         WHERE id = $1 AND returned_at IS NULL
+        `UPDATE loans SET status = 'returned', status_since = now(), returned_at = now()
+         WHERE id = $1 AND status = 'on_loan'
          RETURNING ${LOAN_COLUMNS}`,
         [loan.id],
       );
       if (returned) {
         // Changes nothing if the item was permanently deleted
         await t.none("UPDATE items SET available_copies = available_copies + 1 WHERE id = $1", [loan.item_id]);
+        await addEvent(t, loan.id, "returned", actorId);
       }
       return returned;
     });

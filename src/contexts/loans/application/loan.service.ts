@@ -1,6 +1,6 @@
 import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
-import { LoanAlreadyReturnedError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
+import { LoanActionNotAllowedError, LoanNotFoundError, LoanNotOnLoanError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 
 export class LoanService {
@@ -26,9 +26,9 @@ export class LoanService {
       throw new LoanNotFoundError();
     }
 
-    const returned = await this.loanRepository.markReturned(loan);
+    const returned = await this.loanRepository.markReturned(loan, actor.id);
     if (!returned) {
-      throw new LoanAlreadyReturnedError();
+      throw new LoanNotOnLoanError();
     }
     return returned;
   }

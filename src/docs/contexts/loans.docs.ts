@@ -124,7 +124,7 @@ export const loanPaths: DocsPaths = {
         400: invalidId,
         401: unauthorized,
         404: errorResponse("Loan not found, or it is someone else's and you are a member"),
-        409: errorResponse("This loan was already returned"),
+        409: errorResponse("This item is not on loan"),
       },
     },
   },

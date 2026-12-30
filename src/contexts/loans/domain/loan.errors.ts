@@ -43,10 +43,10 @@ export class OverdueLoansError extends LoanConflictError {
   }
 }
 
-export class LoanAlreadyReturnedError extends LoanConflictError {
+export class LoanNotOnLoanError extends LoanConflictError {
   constructor() {
-    super("This loan was already returned");
-    this.name = "LoanAlreadyReturnedError";
+    super("This item is not on loan");
+    this.name = "LoanNotOnLoanError";
   }
 }
 
