@@ -78,7 +78,7 @@ ALTER TABLE loans
 ALTER TABLE loans DROP CONSTRAINT IF EXISTS loans_status_check;
 ALTER TABLE loans ADD CONSTRAINT loans_status_check
   CHECK (status IN ('reserved', 'on_loan', 'pickup_disputed', 'return_reported', 'return_disputed',
-                    'returned', 'rejected', 'cancelled', 'voided', 'lost'));
+                    'returned', 'rejected', 'cancelled', 'expired', 'voided', 'lost'));
 
 ALTER TABLE loans DROP CONSTRAINT IF EXISTS loans_returned_check;
 ALTER TABLE loans ADD CONSTRAINT loans_returned_check

@@ -29,6 +29,7 @@ export const LOAN_STATUSES = [
   "returned",
   "rejected",
   "cancelled",
+  "expired",
   "voided",
   "lost",
 ] as const;
@@ -50,6 +51,7 @@ export type LoanEventType =
   | "reserved"
   | "handed_over"
   | "cancelled"
+  | "expired"
   | "rejected"
   | "pickup_confirmed"
   | "pickup_disputed"
