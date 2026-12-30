@@ -50,13 +50,53 @@ CREATE TABLE IF NOT EXISTS loans (
   returned_at timestamptz
 );
 
--- One copy of each item per person at a time
-CREATE UNIQUE INDEX IF NOT EXISTS loans_active_key ON loans (user_id, item_id) WHERE returned_at IS NULL;
 CREATE INDEX IF NOT EXISTS loans_user_id_idx ON loans (user_id);
 CREATE INDEX IF NOT EXISTS loans_item_id_idx ON loans (item_id);
+
+-- Where each loan is, and since when
+ALTER TABLE loans
+  ADD COLUMN IF NOT EXISTS status text,
+  ADD COLUMN IF NOT EXISTS status_since timestamptz;
+
+UPDATE loans SET
+  status = CASE WHEN returned_at IS NULL THEN 'on_loan' ELSE 'returned' END,
+  status_since = COALESCE(returned_at, borrowed_at)
+WHERE status IS NULL;
+
+ALTER TABLE loans
+  ALTER COLUMN status SET NOT NULL,
+  ALTER COLUMN status_since SET DEFAULT now(),
+  ALTER COLUMN status_since SET NOT NULL,
+  -- A reservation has no loan dates yet
+  ALTER COLUMN borrowed_at DROP NOT NULL,
+  ALTER COLUMN borrowed_at DROP DEFAULT,
+  ALTER COLUMN due_at DROP NOT NULL;
+
+-- DROP and ADD, so it can run again
+ALTER TABLE loans DROP CONSTRAINT IF EXISTS loans_status_check;
+ALTER TABLE loans ADD CONSTRAINT loans_status_check
+  CHECK (status IN ('reserved', 'on_loan', 'returned', 'rejected', 'cancelled'));
+
+-- One copy of each item per person, while it is reserved or not yet back
+CREATE UNIQUE INDEX IF NOT EXISTS loans_open_item_key ON loans (user_id, item_id)
+  WHERE status IN ('reserved', 'on_loan');
+DROP INDEX IF EXISTS loans_active_key;
+
+-- What happened to each loan and who did it. Rows are never changed
+CREATE TABLE IF NOT EXISTS loan_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  loan_id uuid NOT NULL REFERENCES loans (id),
+  type text NOT NULL,
+  actor_id uuid REFERENCES users (id),
+  reason text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS loan_events_loan_id_idx ON loan_events (loan_id);
 
 -- Closes Supabase's public API for these tables, ours connects as the owner
 ALTER TABLE items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE loans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE loan_events ENABLE ROW LEVEL SECURITY;
