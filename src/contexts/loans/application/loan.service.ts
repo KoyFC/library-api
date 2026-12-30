@@ -1,3 +1,4 @@
+import type { HandOverAction } from "#contexts/loans/domain/hand-over-action.js";
 import { LOAN_ACTIONS, type LoanActionName } from "#contexts/loans/domain/loan-actions.js";
 import type { Loan, LoanFilters, LoanRules, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import type { LoanRepository } from "#contexts/loans/infrastructure/loan.repository.contract.js";
@@ -8,6 +9,7 @@ export class LoanService {
   constructor(
     private loanRepository: LoanRepository,
     private rules: LoanRules,
+    private handOverActions: HandOverAction[] = [],
   ) {}
 
   reserve(userId: string, itemId: string): Promise<Loan> {
@@ -40,6 +42,9 @@ export class LoanService {
     if (!changed) {
       throw new LoanActionNotAllowedError(action.conflict);
     }
+    if (action.event === "handed_over") {
+      await this.runHandOverActions(changed);
+    }
     return changed;
   }
 
@@ -60,5 +65,16 @@ export class LoanService {
 
   findAll(filters: LoanFilters): Promise<LoanWithUser[]> {
     return this.loanRepository.findAll(filters);
+  }
+
+  // The hand-over is already saved, so a failure here only gets logged
+  private async runHandOverActions(loan: Loan): Promise<void> {
+    for (const handOverAction of this.handOverActions) {
+      try {
+        await handOverAction(loan);
+      } catch (error) {
+        console.error(`Hand over action failed for loan ${loan.id}`, error);
+      }
+    }
   }
 }
