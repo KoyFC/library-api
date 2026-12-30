@@ -14,7 +14,6 @@ export function loanRoutes(loanController: LoanController, authenticator: Authen
   router.get("/me", (req, res) => loanController.findMine(req, res));
   router.post("/", (req, res) => loanController.reserve(req, res));
   router.post("/:id/actions", (req, res) => loanController.runAction(req, res));
-  router.post("/:id/return", (req, res) => loanController.returnLoan(req, res));
 
   return router;
 }

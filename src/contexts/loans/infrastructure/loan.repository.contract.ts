@@ -24,12 +24,6 @@ export interface LoanRepository {
     actorId: string,
     details: { reason?: string | undefined; loanDays: number },
   ): Promise<Loan | null>;
-  /**
-   * Closes the loan and gives the copy back, all or nothing
-   *
-   * @returns null if it was not on loan
-   */
-  markReturned(loan: Loan, actorId: string): Promise<Loan | null>;
   /** Every user's loans, newest first. Overdue ones also count as on loan */
   findAll(filters?: LoanFilters): Promise<LoanWithUser[]>;
 }

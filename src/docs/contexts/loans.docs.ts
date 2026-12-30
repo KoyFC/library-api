@@ -145,19 +145,4 @@ export const loanPaths: DocsPaths = {
       },
     },
   },
-  "/loans/{id}/return": {
-    post: {
-      tags: ["Loans"],
-      summary: "Return a loan",
-      description: "Members return their own loans, admins can return anyone's",
-      parameters: [idParameter],
-      responses: {
-        200: { description: "Loan returned", content: loanContent },
-        400: invalidId,
-        401: unauthorized,
-        404: errorResponse("Loan not found, or it is someone else's and you are a member"),
-        409: errorResponse("This item is not on loan"),
-      },
-    },
-  },
 };

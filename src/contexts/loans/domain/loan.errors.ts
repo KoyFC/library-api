@@ -50,13 +50,6 @@ export class OverdueLoansError extends LoanConflictError {
   }
 }
 
-export class LoanNotOnLoanError extends LoanConflictError {
-  constructor() {
-    super("This item is not on loan");
-    this.name = "LoanNotOnLoanError";
-  }
-}
-
 // The message depends on the action, see loan-actions.ts
 export class LoanActionNotAllowedError extends LoanConflictError {
   constructor(message: string) {

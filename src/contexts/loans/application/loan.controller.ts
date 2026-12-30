@@ -48,17 +48,6 @@ export class LoanController {
       handleServiceError(error, res);
     }
   }
-
-  async returnLoan(req: Request<{ id: string }>, res: Response) {
-    const id = parseId(req.params.id);
-    const actor = res.locals.user as PublicUser;
-
-    try {
-      res.json(await this.loanService.returnLoan(id, actor));
-    } catch (error) {
-      handleServiceError(error, res);
-    }
-  }
 }
 
 function parseAction(body: unknown): LoanActionName {

@@ -118,27 +118,6 @@ export class LoanPostgresRepository implements LoanRepository {
     });
   }
 
-  markReturned(loan: Loan, actorId: string): Promise<Loan | null> {
-    return this.db.tx(async (t) => {
-      // Item before loan, the same order as the other transactions
-      await t.oneOrNone("SELECT id FROM items WHERE id = $1 FOR UPDATE", [loan.item_id]);
-
-      // Only one request can leave "on_loan", so the copy is added back once
-      const returned = await t.oneOrNone<Loan>(
-        `UPDATE loans SET status = 'returned', status_since = now(), returned_at = now()
-         WHERE id = $1 AND status = 'on_loan'
-         RETURNING ${LOAN_COLUMNS}`,
-        [loan.id],
-      );
-      if (returned) {
-        // Changes nothing if the item was permanently deleted
-        await t.none("UPDATE items SET available_copies = available_copies + 1 WHERE id = $1", [loan.item_id]);
-        await addEvent(t, loan.id, "returned", actorId);
-      }
-      return returned;
-    });
-  }
-
   findAll(filters: LoanFilters = {}): Promise<LoanWithUser[]> {
     const conditions: string[] = [];
     if (filters.user_id) {
