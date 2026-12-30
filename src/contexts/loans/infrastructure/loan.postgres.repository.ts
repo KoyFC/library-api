@@ -22,16 +22,16 @@ export class LoanPostgresRepository implements LoanRepository {
   constructor(private db: IDatabase<unknown>) {}
 
   // Every transaction locks in the same order (user, item, loan), so they can't block each other
-  borrow(userId: string, itemId: string, rules: LoanRules): Promise<Loan> {
+  reserve(userId: string, itemId: string, rules: LoanRules): Promise<Loan> {
     return this.db.tx(async (t) => {
       // Two requests from the same user go one after the other, so they can't both pass the limit
       await t.one("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
 
-      const activeLoans = await t.any<Loan>(
-        `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND returned_at IS NULL`,
+      const currentLoans = await t.any<Loan>(
+        `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND status IN ('reserved', 'on_loan')`,
         [userId],
       );
-      assertCanBorrow(activeLoans, itemId, rules.maxActiveLoans);
+      assertCanBorrow(currentLoans, itemId, rules.maxActiveLoans);
 
       // Checks and subtracts at once, so two requests can't take the last copy
       const item = await t.oneOrNone<Item>(
@@ -45,18 +45,20 @@ export class LoanPostgresRepository implements LoanRepository {
         throw visible ? new NoCopiesLeftError() : new ItemNotFoundError();
       }
 
-      return t.one<Loan>(
-        `INSERT INTO loans (user_id, item_id, item_title, due_at)
-         VALUES ($<userId>, $<itemId>, $<title>, now() + $<loanDays> * interval '1 day')
+      const loan = await t.one<Loan>(
+        `INSERT INTO loans (user_id, item_id, item_title, status)
+         VALUES ($<userId>, $<itemId>, $<title>, 'reserved')
          RETURNING ${LOAN_COLUMNS}`,
-        { userId, itemId, title: item.title, loanDays: rules.loanDays },
+        { userId, itemId, title: item.title },
       );
+      await addEvent(t, loan.id, "reserved", userId);
+      return loan;
     });
   }
 
   findByUser(userId: string): Promise<Loan[]> {
     return this.db.any<Loan>(
-      `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 ORDER BY borrowed_at DESC, id`,
+      `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 ORDER BY ${NEWEST_FIRST}`,
       [userId],
     );
   }

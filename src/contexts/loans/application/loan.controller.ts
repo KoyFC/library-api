@@ -20,13 +20,13 @@ export class LoanController {
     res.json(await this.loanService.findByUser(user.id));
   }
 
-  async borrow(req: Request, res: Response) {
+  async reserve(req: Request, res: Response) {
     const itemId = parseBorrowBody(req.body);
-    // From the token, never from the body, or anyone could borrow as someone else
+    // From the token, never from the body, or anyone could reserve as someone else
     const user = res.locals.user as PublicUser;
 
     try {
-      const loan = await this.loanService.borrow(user.id, itemId);
+      const loan = await this.loanService.reserve(user.id, itemId);
       res.status(201).json(loan);
     } catch (error) {
       handleServiceError(error, res);

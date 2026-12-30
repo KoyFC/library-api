@@ -79,8 +79,8 @@ export const loanPaths: DocsPaths = {
     },
     post: {
       tags: ["Loans"],
-      summary: "Borrow an item",
-      description: "The borrower is always the logged-in user",
+      summary: "Reserve an item",
+      description: "Sets one copy aside for the logged-in user until an admin hands it over",
       requestBody: {
         required: true,
         content: jsonContent({
@@ -90,7 +90,7 @@ export const loanPaths: DocsPaths = {
         }),
       },
       responses: {
-        201: { description: "Item borrowed", content: loanContent },
+        201: { description: "Item reserved", content: loanContent },
         400: errorResponse("item_id is missing or not a uuid"),
         401: unauthorized,
         404: errorResponse("The item doesn't exist or is hidden"),

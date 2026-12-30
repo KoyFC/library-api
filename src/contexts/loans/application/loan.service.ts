@@ -9,9 +9,9 @@ export class LoanService {
     private rules: LoanRules,
   ) {}
 
-  borrow(userId: string, itemId: string): Promise<Loan> {
+  reserve(userId: string, itemId: string): Promise<Loan> {
     // Stored ids are lowercase, and this one is compared with them
-    return this.loanRepository.borrow(userId, itemId.toLowerCase(), this.rules);
+    return this.loanRepository.reserve(userId, itemId.toLowerCase(), this.rules);
   }
 
   findByUser(userId: string): Promise<Loan[]> {
