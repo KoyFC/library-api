@@ -5,7 +5,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 ## What it will do
 
 - Members can browse the catalog, see if an item has copies left, and borrow it.
-- Members can see what they have borrowed and return their own items.
+- Members can see what they have borrowed and report that they returned it.
 - Admins manage the catalog, the stock and the users.
 - The catalog can be searched and filtered by type (book or game) and availability.
 
@@ -34,7 +34,6 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/loans` | Reserves an item (201) |
 | GET | `/loans/me` | Lists your loans, newest first |
 | POST | `/loans/:id/actions` | Does something with a loan, like cancelling your reservation |
-| POST | `/loans/:id/return` | Returns a loan |
 | GET | `/loans` | Lists every loan (admin). Optional filters: `user_id`, `status` |
 | GET | `/users/me` | Gets your own user |
 | GET | `/users` | Lists the users (admin) |
@@ -129,7 +128,7 @@ Every `/items`, `/users` and `/loans` route needs the token from `/auth/login`:
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog and `/users/me`. Members can also reserve and return their own items. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
+Any logged-in user can read the catalog and `/users/me`. Members can also reserve items and report their returns. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
@@ -155,9 +154,9 @@ The refresh token gets new tokens without typing the password again. Send it to 
 
 ## Hiding and deleting items
 
-`DELETE /items/:id` only hides the item: members can't see or borrow it, admins still can see it and restore it, and whoever has it on loan can return it.
+`DELETE /items/:id` only hides the item: members can't see or borrow it, admins still can see it and restore it, and whoever has it on loan can still return it.
 
-`DELETE /items/:id/permanent` removes a hidden item for good. If copies are on loan it gets 409, unless you add `?force=true`. Its loans are kept with the item's title and `item_id: null`, and can still be returned.
+`DELETE /items/:id/permanent` removes a hidden item for good. If copies are on loan or reserved it gets 409, unless you add `?force=true`, which rejects the reservations. Its loans are kept with the item's title and `item_id: null`, and their returns can still be reported and confirmed.
 
 ## Loans
 
@@ -189,23 +188,25 @@ A loan looks like this:
 
 - A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
 - You can have up to `MAX_ACTIVE_LOANS` items on loan or reserved (3 by default), and one copy of each.
-- With an overdue loan you can't borrow more until you return it.
-- `POST /loans/:id/actions` takes `{ "action": "...", "reason": "..." }`. All of these only work while it is `reserved`:
+- With an overdue loan you can't borrow more until its return is confirmed, or until you report it if it was not late yet.
+- `POST /loans/:id/actions` takes `{ "action": "...", "reason": "..." }`. What you can do depends on the status:
 
-| Action | Who | What it does |
-|---|---|---|
-| `cancel` | Who reserved | The copy comes back |
-| `hand_over` | Admin | The loan starts now |
-| `reject` | Admin, `reason` required | The copy comes back and the member sees why |
-- `POST /loans/:id/return` takes no body. Members return their own loans, admins can return anyone's.
+| Action | Who | From | What it does |
+|---|---|---|---|
+| `cancel` | Who reserved | `reserved` | The copy comes back |
+| `hand_over` | Admin | `reserved` | The loan starts now |
+| `reject` | Admin, `reason` required | `reserved` | The copy comes back and the member sees why |
+| `report_return` | Borrower | `on_loan` | Becomes `return_reported`. The copy stays out and lateness is frozen |
+| `withdraw_report` | Borrower | `return_reported` | Back to `on_loan` |
+| `confirm_return` | Admin | `on_loan`, `return_reported` | `returned`, dated when it was reported, and the copy comes back |
 - `status` is `reserved`, `on_loan`, `returned`, `rejected` or `cancelled`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
 
-`POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. Returning something that is not on loan gets 409, and someone else's loan looks like it doesn't exist (404).
+`POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. An action the status doesn't allow gets 409, and someone else's loan looks like it doesn't exist (404).
 
 
 ## Reservations and returns
 
-**Being built.** The endpoints above still let members borrow and return by themselves, which does not match physical items. These are the rules that replace that, and why.
+**Being built.** Some of these rules are not in the code yet: expiry, waiting times, disagreements, reviews and lost items. These are the rules, and why.
 
 The code can't know who is telling the truth. It only records who did what and when, so that a person can decide.
 
