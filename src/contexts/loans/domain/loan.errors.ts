@@ -22,9 +22,16 @@ export class ItemAlreadyBorrowedError extends LoanConflictError {
   }
 }
 
+export class ItemAlreadyReservedError extends LoanConflictError {
+  constructor() {
+    super("You already have this item reserved");
+    this.name = "ItemAlreadyReservedError";
+  }
+}
+
 export class LoanLimitError extends LoanConflictError {
   constructor(maxActiveLoans: number) {
-    super(`You can't have more than ${maxActiveLoans} items on loan`);
+    super(`You can't have more than ${maxActiveLoans} items on loan or reserved`);
     this.name = "LoanLimitError";
   }
 }
@@ -40,5 +47,13 @@ export class LoanAlreadyReturnedError extends LoanConflictError {
   constructor() {
     super("This loan was already returned");
     this.name = "LoanAlreadyReturnedError";
+  }
+}
+
+// The message depends on the action, see loan-actions.ts
+export class LoanActionNotAllowedError extends LoanConflictError {
+  constructor(message: string) {
+    super(message);
+    this.name = "LoanActionNotAllowedError";
   }
 }
