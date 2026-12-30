@@ -3,8 +3,10 @@ export type Loan = {
   user_id: string;
   item_id: string | null; // null when the item was permanently deleted
   item_title: string;
-  borrowed_at: Date;
-  due_at: Date;
+  status: LoanStatus;
+  status_since: Date;
+  borrowed_at: Date | null; // null until an admin hands the item over
+  due_at: Date | null;
   returned_at: Date | null;
   overdue: boolean; // Calculated by the query, not stored
 };
@@ -14,11 +16,18 @@ export type LoanRules = {
   maxActiveLoans: number;
 };
 
-export type LoanStatus = "active" | "overdue" | "returned";
+// The stored ones. Overdue is worked out on each read
+export const LOAN_STATUSES = ["reserved", "on_loan", "returned", "rejected", "cancelled"] as const;
+
+export type LoanStatus = (typeof LOAN_STATUSES)[number];
+
+export type LoanStatusFilter = LoanStatus | "overdue";
+
+export type LoanEventType = "reserved" | "cancelled" | "returned" | "rejected";
 
 export type LoanFilters = {
   user_id?: string;
-  status?: LoanStatus;
+  status?: LoanStatusFilter;
 };
 
 // For admins, who need to know who to ask for the item

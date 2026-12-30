@@ -1,4 +1,5 @@
 import type { OpenAPIV3_1 } from "openapi-types";
+import { LOAN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { Loan, LoanFilters, LoanWithUser } from "#contexts/loans/domain/loan.entity.js";
 import {
   type DocsPaths,
@@ -15,9 +16,11 @@ const loanProperties = {
   user_id: { type: "string", format: "uuid" },
   item_id: { type: ["string", "null"], format: "uuid", description: "null if the item was permanently deleted" },
   item_title: { type: "string" },
-  borrowed_at: { type: "string", format: "date-time" },
-  due_at: { type: "string", format: "date-time" },
-  returned_at: { type: ["string", "null"], format: "date-time", description: "null while it is on loan" },
+  status: { type: "string", enum: [...LOAN_STATUSES] },
+  status_since: { type: "string", format: "date-time" },
+  borrowed_at: { type: ["string", "null"], format: "date-time", description: "null until it is handed over" },
+  due_at: { type: ["string", "null"], format: "date-time", description: "null until it is handed over" },
+  returned_at: { type: ["string", "null"], format: "date-time", description: "null unless it is returned" },
   overdue: { type: "boolean" },
 } satisfies Record<keyof Loan, OpenAPIV3_1.SchemaObject>;
 
@@ -51,8 +54,8 @@ const filterParameters = {
   status: {
     name: "status",
     in: "query",
-    description: "active includes the overdue ones",
-    schema: { type: "string", enum: ["active", "overdue", "returned"] },
+    description: "on_loan includes the overdue ones",
+    schema: { type: "string", enum: ["overdue", ...LOAN_STATUSES] },
   },
 } satisfies Record<keyof LoanFilters, OpenAPIV3_1.ParameterObject>;
 

@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { LoanService } from "#contexts/loans/application/loan.service.js";
-import type { LoanFilters } from "#contexts/loans/domain/loan.entity.js";
+import { LOAN_STATUSES, type LoanFilters, type LoanStatusFilter } from "#contexts/loans/domain/loan.entity.js";
 import { LoanConflictError, LoanNotFoundError } from "#contexts/loans/domain/loan.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
@@ -56,8 +56,8 @@ function parseFilters(query: Request["query"]): LoanFilters {
     filters.user_id = parseId(user_id);
   }
   if (status !== undefined) {
-    if (status !== "active" && status !== "overdue" && status !== "returned") {
-      throw new HttpError(400, 'status must be "active", "overdue" or "returned"');
+    if (!isStatusFilter(status)) {
+      throw new HttpError(400, `status must be one of: overdue, ${LOAN_STATUSES.join(", ")}`);
     }
     filters.status = status;
   }
@@ -70,6 +70,10 @@ function parseBorrowBody(body: unknown): string {
     throw new HttpError(400, "item_id must be a string");
   }
   return parseId(item_id);
+}
+
+function isStatusFilter(value: unknown): value is LoanStatusFilter {
+  return value === "overdue" || LOAN_STATUSES.some((status) => status === value);
 }
 
 // The only place that knows which HTTP status each service error means.
