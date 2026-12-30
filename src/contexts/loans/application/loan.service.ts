@@ -21,6 +21,10 @@ export class LoanService {
     return this.loanRepository.reserve(userId, itemId.toLowerCase(), this.rules);
   }
 
+  expireReservations(): Promise<void> {
+    return this.loanRepository.expireReservations();
+  }
+
   findByUser(userId: string): Promise<Loan[]> {
     return this.loanRepository.findByUser(userId);
   }

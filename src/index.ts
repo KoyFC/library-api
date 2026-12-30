@@ -72,6 +72,7 @@ createApp(app, {
   authController,
   userController,
   loanController,
+  loanService,
   authenticator,
   allowedOrigins,
 });

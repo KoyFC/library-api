@@ -111,6 +111,34 @@ export class LoanPostgresRepository implements LoanRepository {
     });
   }
 
+  async expireReservations(): Promise<void> {
+    // It runs on many requests, and almost always there is nothing to do
+    if (!(await this.db.oneOrNone(`SELECT 1 FROM loans WHERE ${EXPIRED} LIMIT 1`))) {
+      return;
+    }
+
+    await this.db.tx(async (t) => {
+      // Items before loans, and always in the same order
+      await t.any(`SELECT id FROM items WHERE id IN (SELECT item_id FROM loans WHERE ${EXPIRED}) ORDER BY id FOR UPDATE`);
+
+      // Only the rows this statement closes are counted, so no copy is added back twice.
+      // Each one closes on the date it expired, not on the date someone noticed
+      await t.none(
+        `WITH expired AS (
+           UPDATE loans SET status = 'expired', status_since = status_since + interval '${RESERVATION_DAYS} days'
+           WHERE ${EXPIRED}
+           RETURNING id, item_id, status_since
+         ), logged AS (
+           INSERT INTO loan_events (loan_id, type, created_at) SELECT id, 'expired', status_since FROM expired
+         ), freed AS (
+           SELECT item_id, count(*) AS copies FROM expired GROUP BY item_id
+         )
+         UPDATE items SET available_copies = available_copies + freed.copies
+         FROM freed WHERE items.id = freed.item_id`,
+      );
+    });
+  }
+
   findByUser(userId: string): Promise<Loan[]> {
     return this.db.any<Loan>(
       `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 ORDER BY ${NEWEST_FIRST}`,

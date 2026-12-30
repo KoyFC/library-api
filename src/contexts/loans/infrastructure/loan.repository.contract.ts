@@ -15,6 +15,8 @@ export interface LoanRepository {
   /** null if it doesn't exist */
   findById(id: string): Promise<Loan | null>;
   findReviewers(loan: Loan): Promise<Reviewers>;
+  /** Closes the reservations nobody picked up in time and gives their copies back */
+  expireReservations(): Promise<void>;
   /**
    * Moves the loan to another status, changes the stock and records it, all or nothing
    *
