@@ -4,8 +4,8 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 ## What it will do
 
-- Members can browse the catalog, see if an item has copies left, and borrow it.
-- Members can see what they have borrowed and report that they returned it.
+- Members can browse the catalog, see if an item has copies left, and reserve it. An admin hands it over.
+- Members can see what they have reserved or borrowed and report that they returned it.
 - Admins manage the catalog, the stock and the users.
 - The catalog can be searched and filtered by type (book or game) and availability.
 
