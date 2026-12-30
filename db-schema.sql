@@ -77,15 +77,18 @@ ALTER TABLE loans
 -- DROP and ADD, so it can run again
 ALTER TABLE loans DROP CONSTRAINT IF EXISTS loans_status_check;
 ALTER TABLE loans ADD CONSTRAINT loans_status_check
-  CHECK (status IN ('reserved', 'on_loan', 'return_reported', 'returned', 'rejected', 'cancelled'));
+  CHECK (status IN ('reserved', 'on_loan', 'pickup_disputed', 'return_reported', 'return_disputed',
+                    'returned', 'rejected', 'cancelled', 'voided', 'lost'));
 
 ALTER TABLE loans DROP CONSTRAINT IF EXISTS loans_returned_check;
 ALTER TABLE loans ADD CONSTRAINT loans_returned_check
   CHECK ((status = 'returned') = (returned_at IS NOT NULL));
 
 -- One copy of each item per person, while it is reserved or not yet back
-CREATE UNIQUE INDEX IF NOT EXISTS loans_open_key ON loans (user_id, item_id)
-  WHERE status IN ('reserved', 'on_loan', 'return_reported');
+-- Built again on each run, IF NOT EXISTS would keep an old list of statuses
+DROP INDEX IF EXISTS loans_open_key;
+CREATE UNIQUE INDEX loans_open_key ON loans (user_id, item_id)
+  WHERE status IN ('reserved', 'on_loan', 'pickup_disputed', 'return_reported', 'return_disputed');
 DROP INDEX IF EXISTS loans_open_item_key;
 DROP INDEX IF EXISTS loans_active_key;
 

@@ -18,16 +18,48 @@ export type LoanRules = {
 };
 
 // The stored ones. Overdue is worked out on each read
-export const LOAN_STATUSES = ["reserved", "on_loan", "return_reported", "returned", "rejected", "cancelled"] as const;
+export const LOAN_STATUSES = [
+  "reserved",
+  "on_loan",
+  "pickup_disputed",
+  "return_reported",
+  "return_disputed",
+  "returned",
+  "rejected",
+  "cancelled",
+  "voided",
+  "lost",
+] as const;
 
 export type LoanStatus = (typeof LOAN_STATUSES)[number];
 
 // Not finished yet: they take a place in the limit and one per item
-export const OPEN_STATUSES: LoanStatus[] = ["reserved", "on_loan", "return_reported"];
+export const OPEN_STATUSES: LoanStatus[] = [
+  "reserved",
+  "on_loan",
+  "pickup_disputed",
+  "return_reported",
+  "return_disputed",
+];
 
 export type LoanStatusFilter = LoanStatus | "overdue";
 
-export type LoanEventType = "reserved" | "handed_over" | "cancelled" | "return_reported" | "report_withdrawn" | "returned" | "rejected";
+export type LoanEventType =
+  | "reserved"
+  | "handed_over"
+  | "cancelled"
+  | "rejected"
+  | "pickup_confirmed"
+  | "pickup_disputed"
+  | "pickup_kept"
+  | "voided"
+  | "return_reported"
+  | "report_withdrawn"
+  | "not_received"
+  | "not_returned"
+  | "returned"
+  | "lost"
+  | "found";
 
 export type LoanFilters = {
   user_id?: string;
