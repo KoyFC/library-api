@@ -120,7 +120,7 @@ export class ItemPostgresRepository implements ItemRepository {
     return this.db.oneOrNone<Item>("UPDATE items SET hidden_at = NULL WHERE id = $1 RETURNING *", [id]);
   }
 
-  deletePermanently(id: string, force: boolean): Promise<void> {
+  deletePermanently(id: string, force: boolean, actorId: string): Promise<void> {
     return this.db.tx(async (t) => {
       // Locked until the end, so nobody restores or borrows it meanwhile
       const item = await t.oneOrNone<Item>("SELECT * FROM items WHERE id = $1 FOR UPDATE", [id]);
@@ -133,12 +133,24 @@ export class ItemPostgresRepository implements ItemRepository {
 
       // ::int because count comes back as a string
       const { count } = await t.one<{ count: number }>(
-        "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND returned_at IS NULL",
+        "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND status IN ('reserved', 'on_loan')",
         [id],
       );
       if (count > 0 && !force) {
         throw new ItemOnLoanError(count);
       }
+
+      // Nobody can pick up an item that no longer exists
+      await t.none(
+        `WITH rejected AS (
+           UPDATE loans SET status = 'rejected', status_since = now()
+           WHERE item_id = $1 AND status = 'reserved'
+           RETURNING id
+         )
+         INSERT INTO loan_events (loan_id, type, actor_id, reason)
+         SELECT id, 'rejected', $2, 'Item deleted' FROM rejected`,
+        [id, actorId],
+      );
 
       // The loans stay, with item_id set to NULL
       await t.none("DELETE FROM items WHERE id = $1", [id]);

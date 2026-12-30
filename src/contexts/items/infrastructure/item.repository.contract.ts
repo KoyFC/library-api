@@ -16,10 +16,11 @@ export interface ItemRepository extends BaseRepository<Item, NewItem, ItemQuery,
   /**
    * Removes a hidden item for good. Its loans are kept
    *
-   * @param force - Delete it even with copies on loan
+   * @param force - Delete it even with copies on loan or reserved. Reservations are rejected
+   * @param actorId - The admin, saved in the history of those reservations
    * @throws {ItemNotFoundError}
    * @throws {ItemNotHiddenError}
    * @throws {ItemOnLoanError} If there are copies on loan and force is false
    */
-  deletePermanently(id: string, force: boolean): Promise<void>;
+  deletePermanently(id: string, force: boolean, actorId: string): Promise<void>;
 }

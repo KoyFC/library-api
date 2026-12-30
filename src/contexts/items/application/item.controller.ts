@@ -88,7 +88,8 @@ export class ItemController {
     const force = parseForce(req.query.force);
 
     try {
-      await this.itemService.deletePermanently(id, force);
+      const actor = res.locals.user as PublicUser;
+      await this.itemService.deletePermanently(id, force, actor.id);
       res.status(204).end();
     } catch (error) {
       handleServiceError(error, res);
