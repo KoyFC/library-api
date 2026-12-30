@@ -31,8 +31,9 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | DELETE | `/items/:id` | Hides an item (admin, 204) |
 | POST | `/items/:id/restore` | Shows a hidden item again (admin) |
 | DELETE | `/items/:id/permanent` | Deletes a hidden item for good (admin, 204) |
-| POST | `/loans` | Borrows an item (201) |
+| POST | `/loans` | Reserves an item (201) |
 | GET | `/loans/me` | Lists your loans, newest first |
+| POST | `/loans/:id/actions` | Does something with a loan, like cancelling your reservation |
 | POST | `/loans/:id/return` | Returns a loan |
 | GET | `/loans` | Lists every loan (admin). Optional filters: `user_id`, `status` |
 | GET | `/users/me` | Gets your own user |
@@ -128,7 +129,7 @@ Every `/items`, `/users` and `/loans` route needs the token from `/auth/login`:
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog and `/users/me`. Members can also borrow and return their own items. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
+Any logged-in user can read the catalog and `/users/me`. Members can also reserve and return their own items. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
@@ -160,7 +161,7 @@ The refresh token gets new tokens without typing the password again. Send it to 
 
 ## Loans
 
-Body for `POST /loans`. The borrower is always the logged-in user, admins included:
+Body for `POST /loans`, which reserves an item and sets one copy aside. The borrower is always the logged-in user, admins included:
 
 ```json
 { "item_id": "..." }
@@ -174,6 +175,8 @@ A loan looks like this:
   "user_id": "...",
   "item_id": "...",
   "item_title": "Dune",
+  "status": "on_loan",
+  "status_since": "2026-01-01T10:00:00.000Z",
   "borrowed_at": "2026-01-01T10:00:00.000Z",
   "due_at": "2026-01-15T10:00:00.000Z",
   "returned_at": null,
@@ -184,12 +187,64 @@ A loan looks like this:
 `GET /loans` also includes `user_name` and `user_email`.
 
 - A loan lasts `LOAN_DAYS` (14 by default). After `due_at` it is `overdue`.
-- You can have up to `MAX_ACTIVE_LOANS` items on loan (3 by default), and one copy of each.
+- You can have up to `MAX_ACTIVE_LOANS` items on loan or reserved (3 by default), and one copy of each.
 - With an overdue loan you can't borrow more until you return it.
+- `POST /loans/:id/actions` takes `{ "action": "cancel" }`. Only the person who reserved can cancel, while it is `reserved`, and the copy comes back.
 - `POST /loans/:id/return` takes no body. Members return their own loans, admins can return anyone's.
-- `status` can be `active` (not returned, overdue ones included), `overdue` or `returned`.
+- `status` is `reserved`, `on_loan`, `returned`, `rejected` or `cancelled`. The filter also takes `overdue`, and `on_loan` includes the overdue ones.
 
-`POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. Returning a loan twice gets 409, and someone else's loan looks like it doesn't exist (404).
+`POST /loans` gets 409 when there are no copies left or one of these rules doesn't allow it, and 404 if the item doesn't exist or is hidden. Returning something that is not on loan gets 409, and someone else's loan looks like it doesn't exist (404).
+
+
+## Reservations and returns
+
+**Being built.** The endpoints above still let members borrow and return by themselves, which does not match physical items. These are the rules that replace that, and why.
+
+The code can't know who is telling the truth. It only records who did what and when, so that a person can decide.
+
+A reservation is not a separate thing: it is a loan in an earlier state, so `loans` has a `status` and since when. `loan_events` records what happened: what, who, when and why.
+
+Reserving is `POST /loans`. Everything after that goes through `POST /loans/:id/actions`, and a single table in the code says who can do each action and from which status.
+
+### Reserving and handing over
+
+| Rule | Why |
+| --- | --- |
+| A member reserves, and the loan starts when an admin hands the item over | A physical item does not change hands because someone presses a button |
+| The copy is set aside when reserving. An unattended reservation expires after 1 day and gives it back | The member is sure to get it, and copies are not blocked for long |
+| Open loans and pending reservations together can't be more than 3 | Nobody can hoard copies |
+| The loan period starts at the hand-over | Its days are days with the item in hand |
+| A member can cancel a reservation that was not handed over | A mistake should not need an admin |
+| After a cancelled or expired reservation, the same person waits to reserve the same item: 15 minutes, 1 hour, 6 hours, then 24 hours. The count covers the last 30 days | Nobody can keep a copy reserved forever |
+| Rejecting a reservation needs a reason, which the member sees | A rejection leaves a trace |
+| A reservation can be handed over to someone who has since become overdue, and the admin is warned | A person decides |
+| A member can answer "I got it" or "I didn't get it" within 3 days. No answer means delivered. An admin keeps the loan, giving a reason, or voids it | A wrong hand-over can be disputed, and silence blocks nothing |
+
+### Returning
+
+| Rule | Why |
+| --- | --- |
+| A return needs both sides: the member reports it and an admin confirms it | If only the admin could record it, a member who returned the item could not show it and would become overdue |
+| A report does not put the copy back in the catalog | The member could be lying |
+| An admin can't delete a report: they confirm it, or mark "not received" with a reason | Staying silent would be rejecting without a trace |
+| A report never expires. After 3 days without an answer, or when the admin disagrees, it goes to review | Neither side wins by waiting |
+| A review is done by an admin who is neither the borrower nor the one who disagreed. If there is no such admin, any admin can do it | A second opinion, without cases stuck forever |
+| While a report or a "didn't get it" is open, lateness is frozen at its date, and the loan still counts | The admin's delay is not the member's fault |
+| Confirmed returns count as returned on the report date. If the review decides it was not returned, lateness counts as usual | A false report does not forgive the delay |
+| Nothing is confirmed by time alone | Otherwise reporting and waiting would be enough to keep the item |
+| A member can withdraw a report that no admin has answered | A mistake should not need an admin |
+| An admin can record a return without a report | It only helps the member, who may have forgotten |
+
+### Lost items and admins
+
+| Rule | Why |
+| --- | --- |
+| An admin can close a loan as lost, with a reason the member sees. It takes one copy off the total | Otherwise it would stay on loan forever. Blame and replacement are decided outside the web |
+| If a lost item appears, an admin marks it as found and the copy comes back | The stock stays right |
+| Admins can hand over and confirm their own reservations and returns, and it is recorded | The library has to work with a single admin |
+| Only admins can confirm a return or mark something as lost. The API checks it | Hiding a button is not enough |
+
+Digital items will need no hand-over in person. The code only leaves room for actions when an item is handed over, like emailing a secure link. No email is sent yet, because there is no digital content.
 
 
 ## CORS
