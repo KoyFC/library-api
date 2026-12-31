@@ -12,6 +12,13 @@ export class StockBelowLoansError extends Error {
   }
 }
 
+export class StockChangedError extends Error {
+  constructor() {
+    super("The number of copies has changed. Check it and save again");
+    this.name = "StockChangedError";
+  }
+}
+
 export class ItemNotHiddenError extends Error {
   constructor() {
     super("Hide the item before deleting it permanently");
