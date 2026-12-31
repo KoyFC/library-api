@@ -1,8 +1,12 @@
-import type { Item, ItemFilters, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemFilters, ItemQuery, ItemUpdate, NewItem } from "#contexts/items/domain/item.entity.js";
 import type { BaseRepository } from "#contexts/shared/infrastructure/repository.contract.js";
 
-/** update takes a NewItem, because an item is always replaced whole */
-export interface ItemRepository extends BaseRepository<Item, NewItem, ItemQuery, NewItem> {
+/**
+ * update takes the whole item, because it is always replaced
+ *
+ * update throws StockChangedError if the total is not the expected one
+ */
+export interface ItemRepository extends BaseRepository<Item, NewItem, ItemQuery, ItemUpdate> {
   /** How many items match the filters, ignoring pages */
   count(filters: ItemFilters): Promise<number>;
   /**

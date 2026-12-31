@@ -1,11 +1,12 @@
 import { OPEN_STATUSES } from "#contexts/loans/domain/loan.entity.js";
 import type { IDatabase } from "pg-promise";
-import type { Item, ItemFilters, ItemQuery, ItemSort, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemFilters, ItemQuery, ItemSort, ItemUpdate, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   ItemNotFoundError,
   ItemNotHiddenError,
   ItemOnLoanError,
   StockBelowLoansError,
+  StockChangedError,
 } from "#contexts/items/domain/item.errors.js";
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 import { CHECK_VIOLATION, hasPostgresCode } from "#utils/postgres-error.js";
@@ -84,10 +85,11 @@ export class ItemPostgresRepository implements ItemRepository {
     );
   }
 
-  async update(id: string, item: NewItem): Promise<Item | null> {
+  async update(id: string, item: ItemUpdate): Promise<Item | null> {
+    let updated: Item | null;
     try {
       // available_copies moves with the total in the same UPDATE, so a loan at the same time isn't lost
-      return await this.db.oneOrNone<Item>(
+      updated = await this.db.oneOrNone<Item>(
         `UPDATE items
          SET type = $<type>,
           title = $<title>,
@@ -96,6 +98,7 @@ export class ItemPostgresRepository implements ItemRepository {
           total_copies = $<total_copies>,
           available_copies = available_copies + ($<total_copies> - total_copies)
          WHERE id = $<id>
+          AND ($<expected_total_copies>::int IS NULL OR total_copies = $<expected_total_copies>)
          RETURNING *`,
         { ...item, id },
       );
@@ -106,6 +109,12 @@ export class ItemPostgresRepository implements ItemRepository {
       }
       throw error;
     }
+
+    // No row changed: the item is gone, or its total is not the expected one
+    if (!updated && item.expected_total_copies !== null && (await this.findById(id))) {
+      throw new StockChangedError();
+    }
+    return updated;
   }
 
   // COALESCE keeps the first date if it was already hidden

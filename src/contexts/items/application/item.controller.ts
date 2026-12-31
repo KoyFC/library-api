@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 import type { ItemService } from "#contexts/items/application/item.service.js";
-import type { ItemFilters, ItemQuery, ItemSort, ItemType, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { ItemFilters, ItemQuery, ItemSort, ItemType, ItemUpdate, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   ItemNotFoundError,
   ItemNotHiddenError,
   ItemOnLoanError,
   StockBelowLoansError,
+  StockChangedError,
 } from "#contexts/items/domain/item.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
@@ -51,7 +52,7 @@ export class ItemController {
 
   async update(req: Request<{ id: string }>, res: Response) {
     const id = parseId(req.params.id);
-    const data = parseItemBody(req.body);
+    const data = parseItemUpdate(req.body);
 
     try {
       const item = await this.itemService.update(id, data);
@@ -216,6 +217,17 @@ function parseItemBody(body: unknown): NewItem {
   };
 }
 
+function parseItemUpdate(body: unknown): ItemUpdate {
+  const item = parseItemBody(body);
+  const expected = parseBodyObject(body).expected_total_copies;
+
+  return {
+    ...item,
+    expected_total_copies:
+      expected === undefined || expected === null ? null : parseCopies(expected, "expected_total_copies"),
+  };
+}
+
 // The only place that knows which HTTP status each service error means.
 // Anything else is rethrown, so the error middleware turns it into a 500.
 function handleServiceError(error: unknown, res: Response): void {
@@ -225,6 +237,7 @@ function handleServiceError(error: unknown, res: Response): void {
   }
   if (
     error instanceof StockBelowLoansError ||
+    error instanceof StockChangedError ||
     error instanceof ItemNotHiddenError ||
     error instanceof ItemOnLoanError
   ) {

@@ -1,4 +1,4 @@
-import type { Item, ItemPage, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemPage, ItemQuery, ItemUpdate, NewItem } from "#contexts/items/domain/item.entity.js";
 import { ItemNotFoundError } from "#contexts/items/domain/item.errors.js";
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 
@@ -27,7 +27,7 @@ export class ItemService {
     return this.itemRepository.create(item);
   }
 
-  async update(id: string, item: NewItem): Promise<Item> {
+  async update(id: string, item: ItemUpdate): Promise<Item> {
     const updated = await this.itemRepository.update(id, item);
     if (!updated) {
       throw new ItemNotFoundError();
