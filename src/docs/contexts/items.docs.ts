@@ -1,5 +1,5 @@
 import type { OpenAPIV3_1 } from "openapi-types";
-import type { Item, ItemPage, ItemQuery, NewItem } from "#contexts/items/domain/item.entity.js";
+import type { Item, ItemPage, ItemQuery, ItemUpdate, NewItem } from "#contexts/items/domain/item.entity.js";
 import {
   type DocsPaths,
   adminsOnly,
@@ -47,7 +47,24 @@ const newItemProperties = {
   total_copies: itemProperties.total_copies,
 } satisfies Record<keyof NewItem, OpenAPIV3_1.SchemaObject>;
 
-// Used by create and replace
+const itemUpdateProperties = {
+  ...newItemProperties,
+  expected_total_copies: {
+    type: ["integer", "null"],
+    minimum: 0,
+    description: "The total you saw. If it is not the current one, nothing is saved",
+  },
+} satisfies Record<keyof ItemUpdate, OpenAPIV3_1.SchemaObject>;
+
+const itemUpdateBody: OpenAPIV3_1.RequestBodyObject = {
+  required: true,
+  content: jsonContent(
+    { type: "object", required: ["type", "title", "creator", "total_copies"], properties: itemUpdateProperties },
+    { type: "book", title: "Dune", creator: "Frank Herbert", total_copies: 4, expected_total_copies: 3 },
+  ),
+};
+
+// Used by create
 const itemBody: OpenAPIV3_1.RequestBodyObject = {
   required: true,
   content: jsonContent(
@@ -149,14 +166,14 @@ export const itemPaths: DocsPaths = {
       tags: ["Items"],
       summary: "Replace an item (admin)",
       parameters: [idParameter],
-      requestBody: itemBody,
+      requestBody: itemUpdateBody,
       responses: {
         200: { description: "Item replaced", content: itemContent },
         400: errorResponse("Invalid data"),
         401: unauthorized,
         403: adminsOnly,
         404: notFound,
-        409: errorResponse("total_copies is lower than the copies on loan"),
+        409: errorResponse("total_copies is lower than the copies on loan, or is not expected_total_copies anymore"),
       },
     },
     delete: {

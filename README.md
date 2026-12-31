@@ -78,6 +78,8 @@ Body for `POST /items` and `PUT /items/:id`:
 
 `description` is optional. The API calculates `available_copies` (`total_copies` minus the copies on loan) and ignores it if you send it. `PUT` gets 409 if `total_copies` is lower than the copies on loan.
 
+`PUT` also takes an optional `expected_total_copies`: the total you saw when you started editing. If it is not the current one, for example because a copy was marked as lost, nothing is saved and it gets 409. Without it, or with `null`, there is no check.
+
 Body for `POST /users`:
 
 ```json
