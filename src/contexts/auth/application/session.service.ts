@@ -15,7 +15,7 @@ export class SessionService {
   constructor(
     private sessionRepository: SessionRepository,
     private tokenSigner: TokenSigner,
-    private refreshTokenDays: number,
+    private refreshTokenDays: number
   ) {}
 
   async start(userId: string): Promise<SessionTokens> {
@@ -23,7 +23,7 @@ export class SessionService {
     const session = await this.sessionRepository.create({
       user_id: userId,
       token_hash: hashSecret(secret),
-      expires_at: this.nextExpiry(),
+      expires_at: this.nextExpiry()
     });
 
     return this.issueTokens(session, secret);
@@ -39,7 +39,7 @@ export class SessionService {
     const secret = createSecret();
     const session = await this.sessionRepository.rotate(current.sessionId, currentHash, {
       token_hash: hashSecret(secret),
-      expires_at: this.nextExpiry(),
+      expires_at: this.nextExpiry()
     });
     if (!session) {
       // An old token means someone has a copy, so the session ends for everyone
@@ -68,7 +68,7 @@ export class SessionService {
   private async issueTokens(session: Session, secret: string): Promise<SessionTokens> {
     return {
       token: await this.tokenSigner.sign(session.user_id),
-      refresh_token: formatRefreshToken({ sessionId: session.id, secret }),
+      refresh_token: formatRefreshToken({ sessionId: session.id, secret })
     };
   }
 }

@@ -27,7 +27,7 @@ export const LOAN_ACTION_NAMES = [
   "not_received",
   "not_returned",
   "mark_lost",
-  "mark_found",
+  "mark_found"
 ] as const;
 
 export type LoanActionName = (typeof LOAN_ACTION_NAMES)[number];
@@ -39,7 +39,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "cancelled",
     event: "cancelled",
     availableCopies: 1,
-    conflict: "This reservation is no longer pending",
+    conflict: "This reservation is no longer pending"
   },
   hand_over: {
     who: "admin",
@@ -47,7 +47,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "on_loan",
     event: "handed_over",
     availableCopies: 0,
-    conflict: "This reservation is no longer pending",
+    conflict: "This reservation is no longer pending"
   },
   reject: {
     who: "admin",
@@ -56,7 +56,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "rejected",
     availableCopies: 1,
     needsReason: true,
-    conflict: "This reservation is no longer pending",
+    conflict: "This reservation is no longer pending"
   },
   confirm_pickup: {
     who: "owner",
@@ -65,7 +65,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "pickup_confirmed",
     availableCopies: 0,
     onlyWhilePickupPending: true,
-    conflict: "You can no longer answer this",
+    conflict: "You can no longer answer this"
   },
   dispute_pickup: {
     who: "owner",
@@ -74,7 +74,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "pickup_disputed",
     availableCopies: 0,
     onlyWhilePickupPending: true,
-    conflict: "You can no longer answer this",
+    conflict: "You can no longer answer this"
   },
   keep_loan: {
     who: "admin",
@@ -83,7 +83,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "pickup_kept",
     availableCopies: 0,
     needsReason: true,
-    conflict: "There is no pickup dispute",
+    conflict: "There is no pickup dispute"
   },
   void_loan: {
     who: "admin",
@@ -91,7 +91,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "voided",
     event: "voided",
     availableCopies: 1,
-    conflict: "There is no pickup dispute",
+    conflict: "There is no pickup dispute"
   },
   report_return: {
     who: "owner",
@@ -99,7 +99,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "return_reported",
     event: "return_reported",
     availableCopies: 0,
-    conflict: "This item is not on loan",
+    conflict: "This item is not on loan"
   },
   withdraw_report: {
     who: "owner",
@@ -107,7 +107,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "on_loan",
     event: "report_withdrawn",
     availableCopies: 0,
-    conflict: "This return is no longer waiting for confirmation",
+    conflict: "This return is no longer waiting for confirmation"
   },
   // From on_loan too: an admin can record a return nobody reported
   confirm_return: {
@@ -116,7 +116,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     to: "returned",
     event: "returned",
     availableCopies: 1,
-    conflict: "This item is not on loan",
+    conflict: "This item is not on loan"
   },
   not_received: {
     who: "admin",
@@ -125,7 +125,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "not_received",
     availableCopies: 0,
     needsReason: true,
-    conflict: "There is no return to answer",
+    conflict: "There is no return to answer"
   },
   not_returned: {
     who: "admin",
@@ -134,7 +134,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "not_returned",
     availableCopies: 0,
     needsReason: true,
-    conflict: "There is no disagreement",
+    conflict: "There is no disagreement"
   },
   mark_lost: {
     who: "admin",
@@ -144,7 +144,7 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     availableCopies: 0,
     totalCopies: -1,
     needsReason: true,
-    conflict: "This item is not on loan",
+    conflict: "This item is not on loan"
   },
   mark_found: {
     who: "admin",
@@ -153,6 +153,6 @@ export const LOAN_ACTIONS: Record<LoanActionName, LoanAction> = {
     event: "found",
     availableCopies: 1,
     totalCopies: 1,
-    conflict: "This item is not lost",
-  },
+    conflict: "This item is not lost"
+  }
 };

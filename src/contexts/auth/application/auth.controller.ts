@@ -3,7 +3,7 @@ import type { AuthService, RegisterInput } from "#contexts/auth/application/auth
 import {
   parseEmail,
   parseName,
-  parsePassword,
+  parsePassword
 } from "#contexts/users/application/user.validation.js";
 import { parseBodyObject } from "#utils/request-parsers.js";
 import type { SessionService } from "#contexts/auth/application/session.service.js";
@@ -14,7 +14,7 @@ import { HttpError } from "#utils/http-error.js";
 export class AuthController {
   constructor(
     private authService: AuthService,
-    private sessionService: SessionService,
+    private sessionService: SessionService
   ) {}
 
   async register(req: Request, res: Response) {
@@ -63,7 +63,7 @@ function parseRegisterBody(body: unknown): RegisterInput {
   return {
     email: parseEmail(data.email),
     password: parsePassword(data.password),
-    name: parseName(data.name),
+    name: parseName(data.name)
   };
 }
 
@@ -72,7 +72,7 @@ function parseLoginBody(body: unknown): { email: string; password: string } {
 
   return {
     email: parseEmail(data.email),
-    password: parsePassword(data.password),
+    password: parsePassword(data.password)
   };
 }
 

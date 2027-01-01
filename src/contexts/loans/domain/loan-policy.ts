@@ -4,7 +4,7 @@ import {
   ItemAlreadyReservedError,
   LoanLimitError,
   OverdueLoansError,
-  ReservationWaitError,
+  ReservationWaitError
 } from "#contexts/loans/domain/loan.errors.js";
 
 /**

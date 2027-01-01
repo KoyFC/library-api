@@ -28,7 +28,7 @@ export class UserPostgresRepository implements UserRepository {
         `INSERT INTO users (email, password_hash, name, role)
          VALUES ($<email>, $<password_hash>, $<name>, $<role>)
          RETURNING *`,
-        entity,
+        entity
       );
     } catch (error) {
       if (hasPostgresCode(error, UNIQUE_VIOLATION)) {
@@ -54,7 +54,7 @@ export class UserPostgresRepository implements UserRepository {
     return this.db.result(
       "DELETE FROM users WHERE id = $1",
       [id],
-      (result) => result.rowCount > 0,
+      (result) => result.rowCount > 0
     );
   }
 }
@@ -72,7 +72,7 @@ async function updateUser(db: IBaseProtocol<unknown>, id: string, entity: Partia
   try {
     return await db.oneOrNone<User>(
       `UPDATE users SET ${assignments} WHERE id = $<id> RETURNING *`,
-      { ...entity, id },
+      { ...entity, id }
     );
   } catch (error) {
     if (hasPostgresCode(error, UNIQUE_VIOLATION)) {

@@ -26,7 +26,7 @@ export interface LoanRepository {
     loan: Loan,
     action: LoanAction,
     actorId: string,
-    details: { reason?: string | undefined; loanDays: number },
+    details: { reason?: string | undefined; loanDays: number }
   ): Promise<Loan | null>;
   /** Every user's loans, newest first. Overdue ones also count as on loan */
   findAll(filters?: LoanFilters): Promise<LoanWithUser[]>;

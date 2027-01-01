@@ -9,7 +9,7 @@ export class ItemService {
     // Both queries run at the same time
     const [items, total] = await Promise.all([
       this.itemRepository.findAll(query),
-      this.itemRepository.count(query),
+      this.itemRepository.count(query)
     ]);
     return { items, total };
   }

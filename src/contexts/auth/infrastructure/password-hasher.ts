@@ -34,7 +34,7 @@ export class PasswordHasher {
     const actual = await deriveKey(password, Buffer.from(salt, "base64"), {
       N: Number(n),
       r: Number(r),
-      p: Number(p),
+      p: Number(p)
     });
 
     return actual.length === expected.length && timingSafeEqual(actual, expected);

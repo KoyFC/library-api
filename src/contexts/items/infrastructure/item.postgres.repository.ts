@@ -6,7 +6,7 @@ import {
   ItemNotHiddenError,
   ItemOnLoanError,
   StockBelowLoansError,
-  StockChangedError,
+  StockChangedError
 } from "#contexts/items/domain/item.errors.js";
 import type { ItemRepository } from "#contexts/items/infrastructure/item.repository.contract.js";
 import { CHECK_VIOLATION, hasPostgresCode } from "#utils/postgres-error.js";
@@ -16,7 +16,7 @@ const SORT_COLUMNS: Record<ItemSort, string> = {
   title: "title",
   creator: "creator",
   available: "available_copies",
-  added: "created_at",
+  added: "created_at"
 };
 
 // Shared by the list and the total, so they always match
@@ -42,8 +42,8 @@ function buildFilters(filters: ItemFilters) {
     values: {
       // Escape \, % and _ so the user's input isn't treated as wildcards
       search: filters.search ? `%${filters.search.replace(/[\\%_]/g, "\\$&")}%` : null,
-      type: filters.type ?? null,
-    },
+      type: filters.type ?? null
+    }
   };
 }
 
@@ -60,7 +60,7 @@ export class ItemPostgresRepository implements ItemRepository {
       `SELECT * FROM items ${where}
        ORDER BY ${column} ${direction}, title, id
        LIMIT $<limit> OFFSET $<offset>`,
-      { ...values, limit: query.limit ?? null, offset: query.offset ?? 0 },
+      { ...values, limit: query.limit ?? null, offset: query.offset ?? 0 }
     );
   }
 
@@ -81,7 +81,7 @@ export class ItemPostgresRepository implements ItemRepository {
       `INSERT INTO items (type, title, creator, description, total_copies, available_copies)
        VALUES ($<type>, $<title>, $<creator>, $<description>, $<total_copies>, $<total_copies>)
        RETURNING *`,
-      item,
+      item
     );
   }
 
@@ -100,7 +100,7 @@ export class ItemPostgresRepository implements ItemRepository {
          WHERE id = $<id>
           AND ($<expected_total_copies>::int IS NULL OR total_copies = $<expected_total_copies>)
          RETURNING *`,
-        { ...item, id },
+        { ...item, id }
       );
     } catch (error) {
       // The CHECK fails when available_copies would go below 0
@@ -122,7 +122,7 @@ export class ItemPostgresRepository implements ItemRepository {
     return this.db.result(
       "UPDATE items SET hidden_at = COALESCE(hidden_at, now()) WHERE id = $1",
       [id],
-      (result) => result.rowCount > 0,
+      (result) => result.rowCount > 0
     );
   }
 
@@ -144,7 +144,7 @@ export class ItemPostgresRepository implements ItemRepository {
       // ::int because count comes back as a string
       const { count } = await t.one<{ count: number }>(
         "SELECT count(*)::int AS count FROM loans WHERE item_id = $1 AND status IN ($2:csv)",
-        [id, OPEN_STATUSES],
+        [id, OPEN_STATUSES]
       );
       if (count > 0 && !force) {
         throw new ItemOnLoanError(count);
@@ -159,7 +159,7 @@ export class ItemPostgresRepository implements ItemRepository {
          )
          INSERT INTO loan_events (loan_id, type, actor_id, reason)
          SELECT id, 'rejected', $2, 'Item deleted' FROM rejected`,
-        [id, actorId],
+        [id, actorId]
       );
 
       // The loans stay, with item_id set to NULL

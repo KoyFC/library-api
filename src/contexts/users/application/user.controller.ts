@@ -4,7 +4,7 @@ import {
   parseEmail,
   parseName,
   parsePassword,
-  parseRole,
+  parseRole
 } from "#contexts/users/application/user.validation.js";
 import { parseBodyObject, parseId } from "#utils/request-parsers.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
@@ -12,7 +12,7 @@ import {
   EmailAlreadyExistsError,
   InvalidPasswordLengthError,
   OwnRoleChangeError,
-  UserNotFoundError,
+  UserNotFoundError
 } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
 
@@ -72,7 +72,7 @@ function parseCreateBody(body: unknown): CreateUserInput {
     email: parseEmail(data.email),
     password: parsePassword(data.password),
     name: parseName(data.name),
-    role: data.role === undefined ? "member" : parseRole(data.role),
+    role: data.role === undefined ? "member" : parseRole(data.role)
   };
 }
 

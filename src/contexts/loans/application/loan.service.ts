@@ -13,7 +13,7 @@ export class LoanService {
   constructor(
     private loanRepository: LoanRepository,
     private rules: LoanRules,
-    private handOverActions: HandOverAction[] = [],
+    private handOverActions: HandOverAction[] = []
   ) {}
 
   reserve(userId: string, itemId: string): Promise<Loan> {
@@ -52,7 +52,7 @@ export class LoanService {
 
     const changed = await this.loanRepository.transition(loan, action, actor.id, {
       reason,
-      loanDays: this.rules.loanDays,
+      loanDays: this.rules.loanDays
     });
     if (!changed) {
       throw new LoanActionNotAllowedError(action.conflict);

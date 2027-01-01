@@ -32,7 +32,7 @@ export const LOAN_STATUSES = [
   "cancelled",
   "expired",
   "voided",
-  "lost",
+  "lost"
 ] as const;
 
 export type LoanStatus = (typeof LOAN_STATUSES)[number];
@@ -43,7 +43,7 @@ export const OPEN_STATUSES: LoanStatus[] = [
   "on_loan",
   "pickup_disputed",
   "return_reported",
-  "return_disputed",
+  "return_disputed"
 ];
 
 export type LoanStatusFilter = LoanStatus | "overdue";

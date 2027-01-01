@@ -16,7 +16,7 @@ export class SessionPostgresRepository implements SessionRepository {
       `INSERT INTO sessions (user_id, token_hash, expires_at)
        VALUES ($<user_id>, $<token_hash>, $<expires_at>)
        RETURNING *`,
-      session,
+      session
     );
   }
 
@@ -27,7 +27,7 @@ export class SessionPostgresRepository implements SessionRepository {
        SET token_hash = $<token_hash>, expires_at = $<expires_at>, rotated_at = now()
        WHERE id = $<id> AND token_hash = $<currentHash> AND expires_at > now()
        RETURNING *`,
-      { ...next, id, currentHash },
+      { ...next, id, currentHash }
     );
   }
 
@@ -38,7 +38,7 @@ export class SessionPostgresRepository implements SessionRepository {
          AND token_hash <> $<hash>
          AND rotated_at < now() - $<grace> * interval '1 second'`,
       { id, hash, grace: REUSE_GRACE_SECONDS },
-      (result) => result.rowCount > 0,
+      (result) => result.rowCount > 0
     );
   }
 
@@ -46,7 +46,7 @@ export class SessionPostgresRepository implements SessionRepository {
     return this.db.result(
       "DELETE FROM sessions WHERE id = $1",
       [id],
-      (result) => result.rowCount > 0,
+      (result) => result.rowCount > 0
     );
   }
 }

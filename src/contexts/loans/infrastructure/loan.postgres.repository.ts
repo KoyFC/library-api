@@ -49,7 +49,7 @@ const DATE_CHANGES: Partial<Record<LoanEventType, string>> = {
   lost: "frozen_at = NULL",
   found: "returned_at = now()",
   // A confirmed return counts from the day it was reported
-  returned: "returned_at = COALESCE(frozen_at, now()), frozen_at = NULL",
+  returned: "returned_at = COALESCE(frozen_at, now()), frozen_at = NULL"
 };
 
 function addEvent(t: ITask<unknown>, loanId: string, type: LoanEventType, actorId: string, reason?: string) {
@@ -57,7 +57,7 @@ function addEvent(t: ITask<unknown>, loanId: string, type: LoanEventType, actorI
     loanId,
     type,
     actorId,
-    reason ?? null,
+    reason ?? null
   ]);
 }
 
@@ -72,7 +72,7 @@ export class LoanPostgresRepository implements LoanRepository {
 
       const currentLoans = await t.any<Loan>(
         `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 AND status IN ($2:csv)`,
-        [userId, OPEN_STATUSES],
+        [userId, OPEN_STATUSES]
       );
       assertCanBorrow(currentLoans, itemId, rules.maxActiveLoans);
 
@@ -81,11 +81,11 @@ export class LoanPostgresRepository implements LoanRepository {
         `SELECT status_since FROM loans
          WHERE user_id = $1 AND item_id = $2 AND status IN ('cancelled', 'expired')
            AND status_since > now() - interval '30 days'`,
-        [userId, itemId],
+        [userId, itemId]
       );
       assertNoReservationWait(
         closed.map((loan) => loan.status_since),
-        new Date(),
+        new Date()
       );
 
       // Checks and subtracts at once, so two requests can't take the last copy
@@ -93,7 +93,7 @@ export class LoanPostgresRepository implements LoanRepository {
         `UPDATE items SET available_copies = available_copies - 1
          WHERE id = $1 AND hidden_at IS NULL AND available_copies > 0
          RETURNING *`,
-        [itemId],
+        [itemId]
       );
       if (!item) {
         const visible = await t.oneOrNone("SELECT id FROM items WHERE id = $1 AND hidden_at IS NULL", [itemId]);
@@ -104,7 +104,7 @@ export class LoanPostgresRepository implements LoanRepository {
         `INSERT INTO loans (user_id, item_id, item_title, status)
          VALUES ($<userId>, $<itemId>, $<title>, 'reserved')
          RETURNING ${LOAN_COLUMNS}`,
-        { userId, itemId, title: item.title },
+        { userId, itemId, title: item.title }
       );
       await addEvent(t, loan.id, "reserved", userId);
       return loan;
@@ -134,7 +134,7 @@ export class LoanPostgresRepository implements LoanRepository {
            SELECT item_id, count(*) AS copies FROM expired GROUP BY item_id
          )
          UPDATE items SET available_copies = available_copies + freed.copies
-         FROM freed WHERE items.id = freed.item_id`,
+         FROM freed WHERE items.id = freed.item_id`
       );
     });
   }
@@ -142,7 +142,7 @@ export class LoanPostgresRepository implements LoanRepository {
   findByUser(userId: string): Promise<Loan[]> {
     return this.db.any<Loan>(
       `SELECT ${LOAN_COLUMNS} FROM loans WHERE user_id = $1 ORDER BY ${NEWEST_FIRST}`,
-      [userId],
+      [userId]
     );
   }
 
@@ -162,7 +162,7 @@ export class LoanPostgresRepository implements LoanRepository {
          EXISTS (SELECT 1 FROM users
            WHERE role = 'admin' AND users.id <> $2 AND users.id IS DISTINCT FROM disputer.id) AS has_other
        FROM disputer`,
-      [loan.id, loan.user_id],
+      [loan.id, loan.user_id]
     );
   }
 
@@ -170,7 +170,7 @@ export class LoanPostgresRepository implements LoanRepository {
     loan: Loan,
     action: LoanAction,
     actorId: string,
-    details: { reason?: string | undefined; loanDays: number },
+    details: { reason?: string | undefined; loanDays: number }
   ): Promise<Loan | null> {
     const dates = DATE_CHANGES[action.event];
     const window = action.onlyWhilePickupPending ? ` AND ${PICKUP_PENDING}` : "";
@@ -184,7 +184,7 @@ export class LoanPostgresRepository implements LoanRepository {
         `UPDATE loans SET status = $<to>, status_since = now()${dates ? `, ${dates}` : ""}
          WHERE id = $<id> AND status IN ($<from:csv>)${window}
          RETURNING id`,
-        { id: loan.id, to: action.to, from: action.from, loanDays: details.loanDays },
+        { id: loan.id, to: action.to, from: action.from, loanDays: details.loanDays }
       );
       if (!changed) return null;
 
@@ -192,7 +192,7 @@ export class LoanPostgresRepository implements LoanRepository {
       await t.none(
         `UPDATE items SET total_copies = total_copies + $1, available_copies = available_copies + $2
          WHERE id = $3`,
-        [action.totalCopies ?? 0, action.availableCopies, loan.item_id],
+        [action.totalCopies ?? 0, action.availableCopies, loan.item_id]
       );
       await addEvent(t, loan.id, action.event, actorId, details.reason);
       // Read after the event, so it brings the new reason
@@ -218,7 +218,7 @@ export class LoanPostgresRepository implements LoanRepository {
        FROM loans JOIN users ON users.id = loans.user_id
        ${where}
        ORDER BY ${NEWEST_FIRST}`,
-      { user_id: filters.user_id ?? null, status: filters.status ?? null },
+      { user_id: filters.user_id ?? null, status: filters.status ?? null }
     );
   }
 }

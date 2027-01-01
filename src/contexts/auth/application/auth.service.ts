@@ -18,7 +18,7 @@ export class AuthService {
   constructor(
     private userRepository: UserRepository,
     private passwordHasher: PasswordHasher,
-    private sessionService: SessionService,
+    private sessionService: SessionService
   ) {}
 
   // Anyone who registers is a member
@@ -30,7 +30,7 @@ export class AuthService {
       email: normalizeEmail(input.email),
       password_hash: await this.passwordHasher.hash(input.password),
       name: input.name,
-      role: "member",
+      role: "member"
     });
 
     return toPublicUser(user);
@@ -55,7 +55,7 @@ export class AuthService {
       email: normalizeEmail(input.email),
       password_hash: await this.passwordHasher.hash(input.password),
       name: input.name,
-      role: "admin",
+      role: "admin"
     });
 
     return toPublicUser(user);
@@ -74,7 +74,7 @@ export class AuthService {
 
     return {
       ...(await this.sessionService.start(user.id)),
-      user: toPublicUser(user),
+      user: toPublicUser(user)
     };
   }
 }

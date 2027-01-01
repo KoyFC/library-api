@@ -20,7 +20,7 @@ export type UpdateUserInput = Partial<CreateUserInput>;
 export class UserService {
   constructor(
     private userRepository: UserRepository,
-    private passwordHasher: PasswordHasher,
+    private passwordHasher: PasswordHasher
   ) {}
 
   async findAll(): Promise<PublicUser[]> {
@@ -43,7 +43,7 @@ export class UserService {
       email: normalizeEmail(input.email),
       password_hash: await this.passwordHasher.hash(input.password),
       name: input.name,
-      role: input.role,
+      role: input.role
     });
 
     return toPublicUser(user);

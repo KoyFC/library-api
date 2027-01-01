@@ -7,7 +7,7 @@ import type { UserRepository } from "#contexts/users/infrastructure/user.reposit
 export class JwtAuthenticator implements Authenticator {
   constructor(
     private userRepository: UserRepository,
-    private tokenSigner: TokenSigner,
+    private tokenSigner: TokenSigner
   ) {}
 
   async authenticate(token: string): Promise<PublicUser> {

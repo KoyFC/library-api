@@ -6,7 +6,7 @@ import {
   ItemNotHiddenError,
   ItemOnLoanError,
   StockBelowLoansError,
-  StockChangedError,
+  StockChangedError
 } from "#contexts/items/domain/item.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
@@ -142,7 +142,7 @@ function parseItemQuery(query: Request["query"]): ItemQuery {
     sort,
     order,
     limit: limit === undefined ? DEFAULT_LIMIT : parseInteger(limit, "limit", 1, MAX_LIMIT),
-    offset: offset === undefined ? 0 : parseInteger(offset, "offset", 0, MAX_OFFSET),
+    offset: offset === undefined ? 0 : parseInteger(offset, "offset", 0, MAX_OFFSET)
   };
 }
 
@@ -213,7 +213,7 @@ function parseItemBody(body: unknown): NewItem {
     title: parseString(data.title, "title"),
     creator: parseString(data.creator, "creator"),
     description: data.description ?? null,
-    total_copies: parseCopies(data.total_copies, "total_copies"),
+    total_copies: parseCopies(data.total_copies, "total_copies")
   };
 }
 
@@ -224,7 +224,7 @@ function parseItemUpdate(body: unknown): ItemUpdate {
   return {
     ...item,
     expected_total_copies:
-      expected === undefined || expected === null ? null : parseCopies(expected, "expected_total_copies"),
+      expected === undefined || expected === null ? null : parseCopies(expected, "expected_total_copies")
   };
 }
 
