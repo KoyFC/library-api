@@ -107,13 +107,17 @@ function parseUpdateBody(body: unknown): UpdateUserInput {
   const data = parseBodyObject(body);
   const input: UpdateUserInput = {};
 
+  // Rejected out loud, so nobody thinks it was changed
+  if (data.password !== undefined) {
+    throw new HttpError(400, "Only the user can change their password");
+  }
+
   if (data.email !== undefined) input.email = parseEmail(data.email);
-  if (data.password !== undefined) input.password = parsePassword(data.password);
   if (data.name !== undefined) input.name = parseName(data.name);
   if (data.role !== undefined) input.role = parseRole(data.role);
 
   if (Object.keys(input).length === 0) {
-    throw new HttpError(400, "Send at least one of: email, password, name, role");
+    throw new HttpError(400, "Send at least one of: email, name, role");
   }
   return input;
 }

@@ -71,8 +71,10 @@ const createProperties = {
   role: { ...userProperties.role, default: "member" }
 } satisfies Record<keyof CreateUserInput, OpenAPIV3_1.SchemaObject>;
 
+// Field by field: the password can't be changed here
 const updateProperties = {
-  ...userInputProperties,
+  email: userInputProperties.email,
+  name: userInputProperties.name,
   role: userProperties.role
 } satisfies Record<keyof UpdateUserInput, OpenAPIV3_1.SchemaObject>;
 
@@ -141,11 +143,10 @@ export const userPaths: DocsPaths = {
     patch: {
       tags: ["Users"],
       summary: "Update the fields you send (admin)",
-      description: "Changing the password ends all the sessions of that user",
       parameters: [idParameter],
       requestBody: {
         required: true,
-        // Only the name in the example, so Execute doesn't change a password or a role by accident
+        // Only the name in the example, so Execute doesn't change a role by accident
         content: jsonContent({ type: "object", minProperties: 1, properties: updateProperties }, { name: "Ana" })
       },
       responses: {

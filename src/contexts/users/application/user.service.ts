@@ -13,7 +13,8 @@ export type CreateUserInput = {
 };
 
 // Every field is optional: only the ones present are changed
-export type UpdateUserInput = Partial<CreateUserInput>;
+// An admin can't change the password of another user
+export type UpdateUserInput = Partial<Omit<CreateUserInput, "password">>;
 
 // What an admin can do with users
 // Signup / login are in AuthService
@@ -62,23 +63,14 @@ export class UserService {
       throw new OwnRoleChangeError();
     }
 
-    // Separate so that the plain password never gets into changes and the email can be normalized
-    // Everything else (rest) is saved as it comes
-    const { password, email, ...rest } = input;
+    // The email is saved normalized, the rest as it comes
+    const { email, ...rest } = input;
     const changes: Partial<NewUser> = { ...rest };
     if (email !== undefined) {
       changes.email = normalizeEmail(email);
     }
-    if (password !== undefined) {
-      assertValidPassword(password);
-      changes.password_hash = await this.passwordHasher.hash(password);
-    }
 
-    // Whoever knew the old password must not stay logged in
-    const updated =
-      password === undefined
-        ? await this.userRepository.update(target.id, changes) // The password did NOT change, sessions are NOT ended
-        : await this.userRepository.updateAndEndSessions(target.id, changes); // The password DID change, sessions are ended
+    const updated = await this.userRepository.update(target.id, changes);
     if (!updated) {
       throw new UserNotFoundError(id);
     }
