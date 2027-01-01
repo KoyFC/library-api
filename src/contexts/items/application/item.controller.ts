@@ -10,7 +10,7 @@ import {
 } from "#contexts/items/domain/item.errors.js";
 import type { PublicUser } from "#contexts/users/domain/user.entity.js";
 import { HttpError } from "#utils/http-error.js";
-import { parseBodyObject, parseId } from "#utils/request-parsers.js";
+import { parseBodyObject, parseId, parseInteger } from "#utils/request-parsers.js";
 
 const DEFAULT_LIMIT = 12;
 const MAX_LIMIT = 100;
@@ -116,15 +116,6 @@ function isItemType(value: unknown): value is ItemType {
 
 function isItemSort(value: unknown): value is ItemSort {
   return value === "title" || value === "creator" || value === "available" || value === "added";
-}
-
-function parseInteger(value: unknown, field: string, min: number, max: number): number {
-  // Only digits, because Number() also accepts "", "1e3" or "0x10"
-  const number = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
-  if (!(number >= min && number <= max)) {
-    throw new HttpError(400, `${field} must be an integer from ${min} to ${max}`);
-  }
-  return number;
 }
 
 function parseItemQuery(query: Request["query"]): ItemQuery {

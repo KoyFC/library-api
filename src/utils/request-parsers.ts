@@ -29,3 +29,22 @@ export function parseBodyObject(body: unknown): Record<string, unknown> {
   }
   return body as Record<string, unknown>;
 }
+
+/**
+ * Reads a whole number from the query string
+ *
+ * @param value - Value of the parameter, which can be anything
+ * @param field - Name of the parameter, for the error message
+ * @param min - Lowest number allowed
+ * @param max - Highest number allowed
+ * @returns The number
+ * @throws {HttpError} 400 if it isn't a whole number between min and max
+ */
+export function parseInteger(value: unknown, field: string, min: number, max: number): number {
+  // Only digits, because Number() also accepts "", "1e3" or "0x10"
+  const number = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!(number >= min && number <= max)) {
+    throw new HttpError(400, `${field} must be an integer from ${min} to ${max}`);
+  }
+  return number;
+}
