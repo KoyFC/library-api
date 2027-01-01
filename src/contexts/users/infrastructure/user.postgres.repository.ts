@@ -1,16 +1,52 @@
 import type { IBaseProtocol, IDatabase } from "pg-promise";
-import type { NewUser, User } from "#contexts/users/domain/user.entity.js";
+import type { NewUser, User, UserFilters, UserQuery } from "#contexts/users/domain/user.entity.js";
 import { EmailAlreadyExistsError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 import { hasPostgresCode, UNIQUE_VIOLATION } from "#utils/postgres-error.js";
 
 const UPDATABLE_COLUMNS = ["email", "password_hash", "name", "role"] as const;
 
+// Shared by the list and the total, so they always match
+function buildFilters(filters: UserFilters) {
+  const conditions: string[] = [];
+
+  if (filters.search) {
+    conditions.push("(name ILIKE $<search> OR email ILIKE $<search>)");
+  }
+  if (filters.role) {
+    conditions.push("role = $<role>");
+  }
+
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    values: {
+      // Escape \, % and _ so the user's input isn't treated as wildcards
+      search: filters.search ? `%${filters.search.replace(/[\\%_]/g, "\\$&")}%` : null,
+      role: filters.role ?? null
+    }
+  };
+}
+
 export class UserPostgresRepository implements UserRepository {
   constructor(private db: IDatabase<unknown>) {}
 
-  findAll(): Promise<User[]> {
-    return this.db.any<User>("SELECT * FROM users ORDER BY created_at, id");
+  findAll(query: UserQuery = {}): Promise<User[]> {
+    const { where, values } = buildFilters(query);
+
+    // id breaks ties, so a user is never on two pages. A null limit means no limit
+    return this.db.any<User>(
+      `SELECT * FROM users ${where}
+       ORDER BY lower(name), id
+       LIMIT $<limit> OFFSET $<offset>`,
+      { ...values, limit: query.limit ?? null, offset: query.offset ?? 0 }
+    );
+  }
+
+  async count(filters: UserFilters): Promise<number> {
+    const { where, values } = buildFilters(filters);
+    // ::int because count comes back as a string
+    const { total } = await this.db.one<{ total: number }>(`SELECT count(*)::int AS total FROM users ${where}`, values);
+    return total;
   }
 
   findById(id: string): Promise<User | null> {

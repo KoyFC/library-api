@@ -1,7 +1,7 @@
 import type { PasswordHasher } from "#contexts/auth/infrastructure/password-hasher.js";
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
-import { type NewUser, type PublicUser, toPublicUser, type UserRole } from "#contexts/users/domain/user.entity.js";
+import { type NewUser, type PublicUser, toPublicUser, type UserPage, type UserQuery, type UserRole } from "#contexts/users/domain/user.entity.js";
 import { OwnRoleChangeError, UserNotFoundError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 
@@ -23,9 +23,13 @@ export class UserService {
     private passwordHasher: PasswordHasher
   ) {}
 
-  async findAll(): Promise<PublicUser[]> {
-    const users = await this.userRepository.findAll();
-    return users.map(toPublicUser);
+  async findPage(query: UserQuery): Promise<UserPage> {
+    // Both queries run at the same time
+    const [users, total] = await Promise.all([
+      this.userRepository.findAll(query),
+      this.userRepository.count(query)
+    ]);
+    return { users: users.map(toPublicUser), total };
   }
 
   async findById(id: string): Promise<PublicUser> {

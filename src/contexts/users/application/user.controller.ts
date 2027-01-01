@@ -6,8 +6,8 @@ import {
   parsePassword,
   parseRole
 } from "#contexts/users/application/user.validation.js";
-import { parseBodyObject, parseId } from "#utils/request-parsers.js";
-import type { PublicUser } from "#contexts/users/domain/user.entity.js";
+import { parseBodyObject, parseId, parseInteger } from "#utils/request-parsers.js";
+import type { PublicUser, UserQuery } from "#contexts/users/domain/user.entity.js";
 import {
   EmailAlreadyExistsError,
   InvalidPasswordLengthError,
@@ -15,6 +15,10 @@ import {
   UserNotFoundError
 } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
+
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 100;
+const MAX_OFFSET = 1_000_000;
 
 export class UserController {
   constructor(private userService: UserService) {}
@@ -24,9 +28,9 @@ export class UserController {
     res.json(res.locals.user);
   }
 
-  async findAll(_req: Request, res: Response) {
-    const users = await this.userService.findAll();
-    res.json(users);
+  async findAll(req: Request, res: Response) {
+    const query = parseUserQuery(req.query);
+    res.json(await this.userService.findPage(query));
   }
 
   async findById(req: Request<{ id: string }>, res: Response) {
@@ -63,6 +67,28 @@ export class UserController {
       handleServiceError(error, res);
     }
   }
+}
+
+function parseUserQuery(query: Request["query"]): UserQuery {
+  const { search, role, limit, offset } = query;
+
+  const userQuery: UserQuery = {
+    limit: limit === undefined ? DEFAULT_LIMIT : parseInteger(limit, "limit", 1, MAX_LIMIT),
+    offset: offset === undefined ? 0 : parseInteger(offset, "offset", 0, MAX_OFFSET)
+  };
+  if (search !== undefined) {
+    if (typeof search !== "string") {
+      throw new HttpError(400, "search must be a string");
+    }
+    if (search.trim() !== "") {
+      userQuery.search = search.trim();
+    }
+  }
+  if (role !== undefined) {
+    userQuery.role = parseRole(role);
+  }
+
+  return userQuery;
 }
 
 function parseCreateBody(body: unknown): CreateUserInput {
