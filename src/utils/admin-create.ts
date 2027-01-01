@@ -19,7 +19,7 @@ const output = new Writable({
       process.stdout.write(chunk);
     }
     callback();
-  },
+  }
 });
 
 const readline = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY === true });

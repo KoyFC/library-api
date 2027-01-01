@@ -74,14 +74,14 @@ createApp(app, {
   loanController,
   loanService,
   authenticator,
-  allowedOrigins,
+  allowedOrigins
 });
 
 // On Vercel the exported app is wrapped in a serverless function,
 // so only open a port when running locally.
 if (!process.env.VERCEL) {
   app.listen(port, () =>
-    console.log(`API listening on http://localhost:${port}`),
+    console.log(`API listening on http://localhost:${port}`)
   );
 }
 
