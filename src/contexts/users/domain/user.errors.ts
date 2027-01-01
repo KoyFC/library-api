@@ -25,3 +25,10 @@ export class OwnRoleChangeError extends Error {
     this.name = "OwnRoleChangeError";
   }
 }
+
+export class WrongPasswordError extends Error {
+  constructor() {
+    super("The current password is wrong");
+    this.name = "WrongPasswordError";
+  }
+}

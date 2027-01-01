@@ -2,7 +2,7 @@ import type { PasswordHasher } from "#contexts/auth/infrastructure/password-hash
 import { normalizeEmail } from "#contexts/users/domain/email.js";
 import { assertValidPassword } from "#contexts/users/domain/password-policy.js";
 import { type NewUser, type PublicUser, toPublicUser, type UserPage, type UserQuery, type UserRole } from "#contexts/users/domain/user.entity.js";
-import { OwnRoleChangeError, UserNotFoundError } from "#contexts/users/domain/user.errors.js";
+import { OwnRoleChangeError, UserNotFoundError, WrongPasswordError } from "#contexts/users/domain/user.errors.js";
 import type { UserRepository } from "#contexts/users/infrastructure/user.repository.contract.js";
 
 export type CreateUserInput = {
@@ -75,5 +75,27 @@ export class UserService {
       throw new UserNotFoundError(id);
     }
     return toPublicUser(updated);
+  }
+
+  // Only for your own account. Whoever knew the old password must not stay logged in,
+  // except in the session making the change
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+    sessionId: string
+  ): Promise<void> {
+    assertValidPassword(newPassword);
+
+    const user = await this.userRepository.findById(userId);
+    if (!user) {
+      throw new UserNotFoundError(userId);
+    }
+    if (!(await this.passwordHasher.verify(currentPassword, user.password_hash))) {
+      throw new WrongPasswordError();
+    }
+
+    const changes = { password_hash: await this.passwordHasher.hash(newPassword) };
+    await this.userRepository.updateAndEndOtherSessions(user.id, changes, sessionId);
   }
 }

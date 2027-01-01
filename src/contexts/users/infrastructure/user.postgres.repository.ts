@@ -78,10 +78,10 @@ export class UserPostgresRepository implements UserRepository {
     return updateUser(this.db, id, entity);
   }
 
-  updateAndEndSessions(id: string, entity: Partial<NewUser>): Promise<User | null> {
+  updateAndEndOtherSessions(id: string, entity: Partial<NewUser>, keptSessionId: string): Promise<User | null> {
     return this.db.tx(async (t) => { // Passes a transaction (t) to updateUser so both happen or neither does
       const user = await updateUser(t, id, entity);
-      await t.none("DELETE FROM sessions WHERE user_id = $1", [id]);
+      await t.none("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [id, keptSessionId]);
       return user;
     });
   }
