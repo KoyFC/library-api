@@ -4,7 +4,7 @@ import { healthPaths } from "#docs/contexts/health.docs.js";
 import { itemPageSchema, itemPaths, itemSchema } from "#docs/contexts/items.docs.js";
 import { loanPaths, loanSchema, loanWithUserSchema } from "#docs/contexts/loans.docs.js";
 import { bearerAuth, errorSchema } from "#docs/contexts/shared.docs.js";
-import { userPaths, userSchema } from "#docs/contexts/users.docs.js";
+import { userPageSchema, userPaths, userSchema } from "#docs/contexts/users.docs.js";
 
 export const openApiDocument: OpenAPIV3_1.Document = {
   openapi: "3.1.0",
@@ -13,7 +13,7 @@ export const openApiDocument: OpenAPIV3_1.Document = {
   security: [{ bearerAuth: [] }],
   components: {
     securitySchemes: { bearerAuth },
-    schemas: { Error: errorSchema, User: userSchema, Item: itemSchema, ItemPage: itemPageSchema, Loan: loanSchema, LoanWithUser: loanWithUserSchema }
+    schemas: { Error: errorSchema, User: userSchema, UserPage: userPageSchema, Item: itemSchema, ItemPage: itemPageSchema, Loan: loanSchema, LoanWithUser: loanWithUserSchema }
   },
   // Safe: DocsPaths already checked every operation
   paths: {

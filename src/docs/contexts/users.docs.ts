@@ -1,6 +1,6 @@
 import type { OpenAPIV3_1 } from "openapi-types";
 import type { CreateUserInput, UpdateUserInput } from "#contexts/users/application/user.service.js";
-import type { PublicUser } from "#contexts/users/domain/user.entity.js";
+import type { PublicUser, UserPage, UserQuery } from "#contexts/users/domain/user.entity.js";
 import {
   type DocsPaths,
   adminsOnly,
@@ -25,6 +25,39 @@ export const userSchema: OpenAPIV3_1.SchemaObject = {
   required: Object.keys(userProperties),
   properties: userProperties
 };
+
+const userPageProperties = {
+  users: { type: "array", items: { $ref: "#/components/schemas/User" } },
+  total: { type: "integer", minimum: 0, description: "Every user that matches the filters, not only this page" }
+} satisfies Record<keyof UserPage, OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject>;
+
+export const userPageSchema: OpenAPIV3_1.SchemaObject = {
+  type: "object",
+  required: Object.keys(userPageProperties),
+  properties: userPageProperties
+};
+
+const queryParameters = {
+  search: {
+    name: "search",
+    in: "query",
+    description: "Text in the name or the email, ignoring case",
+    schema: { type: "string" }
+  },
+  role: { name: "role", in: "query", schema: userProperties.role },
+  limit: {
+    name: "limit",
+    in: "query",
+    description: "Users per page",
+    schema: { type: "integer", minimum: 1, maximum: 100, default: 12 }
+  },
+  offset: {
+    name: "offset",
+    in: "query",
+    description: "Users to skip",
+    schema: { type: "integer", minimum: 0, maximum: 1000000, default: 0 }
+  }
+} satisfies Record<keyof UserQuery, OpenAPIV3_1.ParameterObject>;
 
 // What a client sends, also used by register and login
 export const userInputProperties = {
@@ -62,11 +95,13 @@ export const userPaths: DocsPaths = {
     get: {
       tags: ["Users"],
       summary: "List the users (admin)",
+      parameters: Object.values(queryParameters),
       responses: {
         200: {
-          description: "All the users",
-          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/User" } })
+          description: "One page of users, ordered by name",
+          content: jsonContent({ $ref: "#/components/schemas/UserPage" })
         },
+        400: errorResponse("Invalid parameter"),
         401: unauthorized,
         403: adminsOnly
       }
