@@ -11,6 +11,7 @@ Backend for a library that lends books and videogames. The frontend is [library-
 
 ## Next steps
 
+- **Forgotten passwords**: nobody can recover one yet, and admins can't reset it.
 - **User accounts**: deactivate users while keeping the record of their loans, delete fake accounts that have none, and decide how long personal data is kept (ask someone who knows the data protection law).
 
 ## Endpoints
@@ -36,7 +37,8 @@ Backend for a library that lends books and videogames. The frontend is [library-
 | POST | `/loans/:id/actions` | Does something with a loan, like cancelling your reservation |
 | GET | `/loans` | Lists every loan (admin). Optional filters: `user_id`, `status` |
 | GET | `/users/me` | Gets your own user |
-| GET | `/users` | Lists the users (admin) |
+| POST | `/users/me/password` | Changes your own password (204) |
+| GET | `/users` | Lists the users (admin). Optional filters: `search`, `role`. Pages: `limit`, `offset` |
 | GET | `/users/:id` | Gets one user (admin) |
 | POST | `/users` | Creates a member or an admin (admin, 201) |
 | PATCH | `/users/:id` | Updates the fields you send (admin) |
@@ -80,6 +82,8 @@ Body for `POST /items` and `PUT /items/:id`:
 
 `PUT` also takes an optional `expected_total_copies`: the total you saw when you started editing. If it is not the current one, for example because a copy was marked as lost, nothing is saved and it gets 409. Without it, or with `null`, there is no check.
 
+`GET /users` returns one page, ordered by name: `{ "users": [], "total": 48 }`. `search` looks at the name and the email, ignoring case, and `role` is `member` or `admin`. `limit` and `offset` work like in `/items`.
+
 Body for `POST /users`:
 
 ```json
@@ -88,7 +92,15 @@ Body for `POST /users`:
 
 `role` is `member` or `admin`, and defaults to `member`.
 
-`PATCH /users/:id` takes any of `email`, `password`, `name` and `role`, at least one. Other fields are ignored. An admin can't change their own role (403). Changing a password ends all that user's sessions, although access tokens already issued work until they expire.
+`PATCH /users/:id` takes any of `email`, `name` and `role`, at least one. Other fields are ignored, except `password`, which gets 400. An admin can't change their own role (403).
+
+Only the user can change their password, with `POST /users/me/password`:
+
+```json
+{ "current_password": "...", "new_password": "at-least-8-characters", "refresh_token": "..." }
+```
+
+A wrong current password gets 400, not 401, so a client doesn't take it for an expired session. The session of `refresh_token` stays open and the others end, although access tokens already issued work until they expire.
 
 No user response includes the password hash.
 
@@ -130,7 +142,7 @@ Every `/items`, `/users` and `/loans` route needs the token from `/auth/login`:
 Authorization: Bearer <token>
 ```
 
-Any logged-in user can read the catalog and `/users/me`. Members can also reserve items and report their returns. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
+Any logged-in user can read the catalog and `/users/me`, and change their own password. Members can also reserve items and report their returns. Changing the catalog, listing every loan and the rest of `/users` are for admins only. A missing, invalid or expired token gets 401, and a member trying an admin route gets 403. Access tokens last `JWT_EXPIRES_IN` (15 minutes by default).
 
 Body for `/auth/register` (the password needs 8 to 128 characters):
 
