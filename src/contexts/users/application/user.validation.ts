@@ -13,9 +13,9 @@ export function parseEmail(value: unknown): string {
 }
 
 // Passwords are not trimmed. Spaces can be part of them
-export function parsePassword(value: unknown): string {
+export function parsePassword(value: unknown, field = "password"): string {
   if (typeof value !== "string" || value === "") {
-    throw new HttpError(400, "password must be a non-empty string");
+    throw new HttpError(400, `${field} must be a non-empty string`);
   }
   return value;
 }

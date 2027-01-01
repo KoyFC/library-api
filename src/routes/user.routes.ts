@@ -11,6 +11,7 @@ export function userRoutes(userController: UserController, authenticator: Authen
   // Lambdas so the controller methods keep their `this`
   // Any logged-in user. It goes before "/:id", or "me" would be read as an id.
   router.get("/me", (req, res) => userController.me(req, res));
+  router.post("/me/password", (req, res) => userController.changePassword(req, res));
 
   // Everything below is for admins only
   router.use(requireRole("admin"));

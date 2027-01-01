@@ -93,6 +93,37 @@ export const userPaths: DocsPaths = {
       }
     }
   },
+  "/users/me/password": {
+    post: {
+      tags: ["Users"],
+      summary: "Change your own password",
+      description: "Ends your other sessions. The one of the refresh token stays open",
+      requestBody: {
+        required: true,
+        content: jsonContent(
+          {
+            type: "object",
+            required: ["current_password", "new_password", "refresh_token"],
+            properties: {
+              current_password: { type: "string" },
+              new_password: userInputProperties.password,
+              refresh_token: { type: "string" }
+            }
+          },
+          {
+            current_password: "your-current-password",
+            new_password: "at-least-8-characters",
+            refresh_token: "the-one-you-got-at-login"
+          }
+        )
+      },
+      responses: {
+        204: { description: "Password changed" },
+        400: errorResponse("Invalid data or wrong current password"),
+        401: unauthorized
+      }
+    }
+  },
   "/users": {
     get: {
       tags: ["Users"],

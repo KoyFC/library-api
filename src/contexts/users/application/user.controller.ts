@@ -6,13 +6,15 @@ import {
   parsePassword,
   parseRole
 } from "#contexts/users/application/user.validation.js";
+import { parseRefreshToken } from "#contexts/auth/infrastructure/refresh-token.js";
 import { parseBodyObject, parseId, parseInteger } from "#utils/request-parsers.js";
 import type { PublicUser, UserQuery } from "#contexts/users/domain/user.entity.js";
 import {
   EmailAlreadyExistsError,
   InvalidPasswordLengthError,
   OwnRoleChangeError,
-  UserNotFoundError
+  UserNotFoundError,
+  WrongPasswordError
 } from "#contexts/users/domain/user.errors.js";
 import { HttpError } from "#utils/http-error.js";
 
@@ -26,6 +28,19 @@ export class UserController {
   // requireAuth already loaded the user (without password_hash) from the token
   me(_req: Request, res: Response) {
     res.json(res.locals.user);
+  }
+
+  // The id comes from the token, never from the body: you can only change your own
+  async changePassword(req: Request, res: Response) {
+    const { currentPassword, newPassword, sessionId } = parsePasswordChange(req.body);
+    const actor = res.locals.user as PublicUser;
+
+    try {
+      await this.userService.changePassword(actor.id, currentPassword, newPassword, sessionId);
+      res.status(204).end();
+    } catch (error) {
+      handleServiceError(error, res);
+    }
   }
 
   async findAll(req: Request, res: Response) {
@@ -102,6 +117,23 @@ function parseCreateBody(body: unknown): CreateUserInput {
   };
 }
 
+function parsePasswordChange(body: unknown) {
+  const data = parseBodyObject(body);
+
+  // Only the session id is used: it stays the same when the token is renewed
+  const { refresh_token } = data;
+  const session = typeof refresh_token === "string" ? parseRefreshToken(refresh_token) : null;
+  if (!session) {
+    throw new HttpError(400, "refresh_token must be the one of your session");
+  }
+
+  return {
+    sessionId: session.sessionId,
+    currentPassword: parsePassword(data.current_password, "current_password"),
+    newPassword: parsePassword(data.new_password, "new_password")
+  };
+}
+
 // Copies only the fields we allow, and only if they were sent
 function parseUpdateBody(body: unknown): UpdateUserInput {
   const data = parseBodyObject(body);
@@ -109,7 +141,7 @@ function parseUpdateBody(body: unknown): UpdateUserInput {
 
   // Rejected out loud, so nobody thinks it was changed
   if (data.password !== undefined) {
-    throw new HttpError(400, "Only the user can change their password");
+    throw new HttpError(400, "Only the user can change their password, with POST /users/me/password");
   }
 
   if (data.email !== undefined) input.email = parseEmail(data.email);
@@ -134,6 +166,11 @@ function handleServiceError(error: unknown, res: Response): void {
   }
   if (error instanceof EmailAlreadyExistsError) {
     res.status(409).json({ message: error.message });
+    return;
+  }
+  // 400 and not 401: with a 401 the web would think the session expired
+  if (error instanceof WrongPasswordError) {
+    res.status(400).json({ message: error.message });
     return;
   }
   if (error instanceof InvalidPasswordLengthError) {
