@@ -8,7 +8,7 @@ import {
   idParameter,
   invalidId,
   jsonContent,
-  unauthorized,
+  unauthorized
 } from "#docs/contexts/shared.docs.js";
 
 // `satisfies` fails the check if a field of PublicUser is missing or extra
@@ -17,30 +17,30 @@ const userProperties = {
   email: { type: "string", format: "email" },
   name: { type: "string" },
   role: { type: "string", enum: ["member", "admin"] },
-  created_at: { type: "string", format: "date-time" },
+  created_at: { type: "string", format: "date-time" }
 } satisfies Record<keyof PublicUser, OpenAPIV3_1.SchemaObject>;
 
 export const userSchema: OpenAPIV3_1.SchemaObject = {
   type: "object",
   required: Object.keys(userProperties),
-  properties: userProperties,
+  properties: userProperties
 };
 
 // What a client sends, also used by register and login
 export const userInputProperties = {
   email: userProperties.email,
   password: { type: "string", minLength: 8, maxLength: 128 },
-  name: { type: "string", maxLength: 100 },
+  name: { type: "string", maxLength: 100 }
 } satisfies Record<Exclude<keyof CreateUserInput, "role">, OpenAPIV3_1.SchemaObject>;
 
 const createProperties = {
   ...userInputProperties,
-  role: { ...userProperties.role, default: "member" },
+  role: { ...userProperties.role, default: "member" }
 } satisfies Record<keyof CreateUserInput, OpenAPIV3_1.SchemaObject>;
 
 const updateProperties = {
   ...userInputProperties,
-  role: userProperties.role,
+  role: userProperties.role
 } satisfies Record<keyof UpdateUserInput, OpenAPIV3_1.SchemaObject>;
 
 const userContent = jsonContent({ $ref: "#/components/schemas/User" });
@@ -54,9 +54,9 @@ export const userPaths: DocsPaths = {
       summary: "Get your own user",
       responses: {
         200: { description: "Your user", content: userContent },
-        401: unauthorized,
-      },
-    },
+        401: unauthorized
+      }
+    }
   },
   "/users": {
     get: {
@@ -65,11 +65,11 @@ export const userPaths: DocsPaths = {
       responses: {
         200: {
           description: "All the users",
-          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/User" } }),
+          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/User" } })
         },
         401: unauthorized,
-        403: adminsOnly,
-      },
+        403: adminsOnly
+      }
     },
     post: {
       tags: ["Users"],
@@ -78,17 +78,17 @@ export const userPaths: DocsPaths = {
         required: true,
         content: jsonContent(
           { type: "object", required: ["email", "password", "name"], properties: createProperties },
-          { email: "ana@example.com", password: "at-least-8-characters", name: "Ana", role: "member" },
-        ),
+          { email: "ana@example.com", password: "at-least-8-characters", name: "Ana", role: "member" }
+        )
       },
       responses: {
         201: { description: "User created", content: userContent },
         400: errorResponse("Invalid data"),
         401: unauthorized,
         403: adminsOnly,
-        409: emailTaken,
-      },
-    },
+        409: emailTaken
+      }
+    }
   },
   "/users/{id}": {
     get: {
@@ -100,8 +100,8 @@ export const userPaths: DocsPaths = {
         400: invalidId,
         401: unauthorized,
         403: adminsOnly,
-        404: notFound,
-      },
+        404: notFound
+      }
     },
     patch: {
       tags: ["Users"],
@@ -111,7 +111,7 @@ export const userPaths: DocsPaths = {
       requestBody: {
         required: true,
         // Only the name in the example, so Execute doesn't change a password or a role by accident
-        content: jsonContent({ type: "object", minProperties: 1, properties: updateProperties }, { name: "Ana" }),
+        content: jsonContent({ type: "object", minProperties: 1, properties: updateProperties }, { name: "Ana" })
       },
       responses: {
         200: { description: "User updated", content: userContent },
@@ -119,8 +119,8 @@ export const userPaths: DocsPaths = {
         401: unauthorized,
         403: errorResponse("Only admins can do this, and you can't change your own role"),
         404: notFound,
-        409: emailTaken,
-      },
-    },
-  },
+        409: emailTaken
+      }
+    }
+  }
 };

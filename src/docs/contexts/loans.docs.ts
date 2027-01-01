@@ -9,7 +9,7 @@ import {
   idParameter,
   invalidId,
   jsonContent,
-  unauthorized,
+  unauthorized
 } from "#docs/contexts/shared.docs.js";
 
 const loanProperties = {
@@ -26,27 +26,27 @@ const loanProperties = {
   needs_review: { type: "boolean", description: "Disagreement, or a report nobody answered" },
   returned_at: { type: ["string", "null"], format: "date-time", description: "null unless it is returned" },
   overdue: { type: "boolean" },
-  expires_at: { type: ["string", "null"], format: "date-time", description: "Only while reserved" },
+  expires_at: { type: ["string", "null"], format: "date-time", description: "Only while reserved" }
 } satisfies Record<keyof Loan, OpenAPIV3_1.SchemaObject>;
 
 export const loanSchema: OpenAPIV3_1.SchemaObject = {
   type: "object",
   required: Object.keys(loanProperties),
-  properties: loanProperties,
+  properties: loanProperties
 };
 
 // Only the fields that LoanWithUser adds to Loan
 const userOfLoanProperties = {
   user_name: { type: "string" },
-  user_email: { type: "string", format: "email" },
+  user_email: { type: "string", format: "email" }
 } satisfies Record<Exclude<keyof LoanWithUser, keyof Loan>, OpenAPIV3_1.SchemaObject>;
 
 // allOf means "a Loan and also these fields"
 export const loanWithUserSchema: OpenAPIV3_1.SchemaObject = {
   allOf: [
     { $ref: "#/components/schemas/Loan" },
-    { type: "object", required: Object.keys(userOfLoanProperties), properties: userOfLoanProperties },
-  ],
+    { type: "object", required: Object.keys(userOfLoanProperties), properties: userOfLoanProperties }
+  ]
 };
 
 const filterParameters = {
@@ -54,14 +54,14 @@ const filterParameters = {
     name: "user_id",
     in: "query",
     description: "Only the loans of this user",
-    schema: { type: "string", format: "uuid" },
+    schema: { type: "string", format: "uuid" }
   },
   status: {
     name: "status",
     in: "query",
     description: "on_loan includes the overdue ones",
-    schema: { type: "string", enum: ["overdue", ...LOAN_STATUSES] },
-  },
+    schema: { type: "string", enum: ["overdue", ...LOAN_STATUSES] }
+  }
 } satisfies Record<keyof LoanFilters, OpenAPIV3_1.ParameterObject>;
 
 const loanContent = jsonContent({ $ref: "#/components/schemas/Loan" });
@@ -75,12 +75,12 @@ export const loanPaths: DocsPaths = {
       responses: {
         200: {
           description: "Loans, newest first",
-          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/LoanWithUser" } }),
+          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/LoanWithUser" } })
         },
         400: errorResponse("Invalid filter"),
         401: unauthorized,
-        403: adminsOnly,
-      },
+        403: adminsOnly
+      }
     },
     post: {
       tags: ["Loans"],
@@ -91,8 +91,8 @@ export const loanPaths: DocsPaths = {
         content: jsonContent({
           type: "object",
           required: ["item_id"],
-          properties: { item_id: { type: "string", format: "uuid" } },
-        }),
+          properties: { item_id: { type: "string", format: "uuid" } }
+        })
       },
       responses: {
         201: { description: "Item reserved", content: loanContent },
@@ -100,10 +100,10 @@ export const loanPaths: DocsPaths = {
         401: unauthorized,
         404: errorResponse("The item doesn't exist or is hidden"),
         409: errorResponse(
-          "No copies left, you already have it, you have an overdue loan, you reached the loan limit or you have to wait",
-        ),
-      },
-    },
+          "No copies left, you already have it, you have an overdue loan, you reached the loan limit or you have to wait"
+        )
+      }
+    }
   },
   "/loans/me": {
     get: {
@@ -112,11 +112,11 @@ export const loanPaths: DocsPaths = {
       responses: {
         200: {
           description: "Your loans, newest first",
-          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Loan" } }),
+          content: jsonContent({ type: "array", items: { $ref: "#/components/schemas/Loan" } })
         },
-        401: unauthorized,
-      },
-    },
+        401: unauthorized
+      }
+    }
   },
   "/loans/{id}/actions": {
     post: {
@@ -131,9 +131,9 @@ export const loanPaths: DocsPaths = {
           required: ["action"],
           properties: {
             action: { type: "string", enum: [...LOAN_ACTION_NAMES] },
-            reason: { type: "string", maxLength: 500, description: "Required by reject, keep_loan, not_received, not_returned and mark_lost" },
-          },
-        }),
+            reason: { type: "string", maxLength: 500, description: "Required by reject, keep_loan, not_received, not_returned and mark_lost" }
+          }
+        })
       },
       responses: {
         200: { description: "The loan after the action", content: loanContent },
@@ -141,8 +141,8 @@ export const loanPaths: DocsPaths = {
         401: unauthorized,
         403: errorResponse("Only admins can do this, or another admin has to review it"),
         404: errorResponse("Loan not found, or it is someone else's"),
-        409: errorResponse("The status of the loan doesn't allow it"),
-      },
-    },
-  },
+        409: errorResponse("The status of the loan doesn't allow it")
+      }
+    }
+  }
 };

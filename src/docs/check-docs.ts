@@ -26,7 +26,7 @@ const fakeApp = {
         realRoutes.add(`${method.toUpperCase()} ${path}`);
       }
     }
-  },
+  }
 };
 
 // Mounting the routes doesn't use the controllers or the database, so they aren't needed

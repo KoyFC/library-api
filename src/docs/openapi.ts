@@ -13,7 +13,7 @@ export const openApiDocument: OpenAPIV3_1.Document = {
   security: [{ bearerAuth: [] }],
   components: {
     securitySchemes: { bearerAuth },
-    schemas: { Error: errorSchema, User: userSchema, Item: itemSchema, ItemPage: itemPageSchema, Loan: loanSchema, LoanWithUser: loanWithUserSchema },
+    schemas: { Error: errorSchema, User: userSchema, Item: itemSchema, ItemPage: itemPageSchema, Loan: loanSchema, LoanWithUser: loanWithUserSchema }
   },
   // Safe: DocsPaths already checked every operation
   paths: {
@@ -21,6 +21,6 @@ export const openApiDocument: OpenAPIV3_1.Document = {
     ...authPaths,
     ...itemPaths,
     ...loanPaths,
-    ...userPaths,
-  } as OpenAPIV3_1.PathsObject,
+    ...userPaths
+  } as OpenAPIV3_1.PathsObject
 };

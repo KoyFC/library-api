@@ -10,15 +10,15 @@ export const errorSchema: OpenAPIV3_1.SchemaObject = {
   type: "object",
   required: ["message"],
   properties: {
-    message: { type: "string" },
-  },
+    message: { type: "string" }
+  }
 };
 
 // Creates the button "Authorize" in Swagger UI
 export const bearerAuth: OpenAPIV3_1.SecuritySchemeObject = {
   type: "http",
   scheme: "bearer",
-  bearerFormat: "JWT",
+  bearerFormat: "JWT"
 };
 
 // Swagger UI fills the request body with the example
@@ -35,7 +35,7 @@ export const idParameter: OpenAPIV3_1.ParameterObject = {
   name: "id",
   in: "path",
   required: true,
-  schema: { type: "string", format: "uuid" },
+  schema: { type: "string", format: "uuid" }
 };
 
 export function errorResponse(description: string): OpenAPIV3_1.ResponseObject {

@@ -13,11 +13,11 @@ export const healthPaths: DocsPaths = {
           content: jsonContent({
             type: "object",
             required: ["status"],
-            properties: { status: { type: "string", enum: ["ok"] } },
-          }),
+            properties: { status: { type: "string", enum: ["ok"] } }
+          })
         },
-        503: errorResponse("The database is unreachable"),
-      },
-    },
-  },
+        503: errorResponse("The database is unreachable")
+      }
+    }
+  }
 };

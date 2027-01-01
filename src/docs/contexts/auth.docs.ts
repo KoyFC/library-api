@@ -5,17 +5,17 @@ import { type DocsPaths, errorResponse, jsonContent } from "#docs/contexts/share
 import { userInputProperties } from "#docs/contexts/users.docs.js";
 
 const registerProperties = {
-  ...userInputProperties,
+  ...userInputProperties
 } satisfies Record<keyof RegisterInput, OpenAPIV3_1.SchemaObject>;
 
 const tokenProperties = {
   token: { type: "string", description: "Access token, to paste in Authorize" },
-  refresh_token: { type: "string", description: "Works only once" },
+  refresh_token: { type: "string", description: "Works only once" }
 } satisfies Record<keyof SessionTokens, OpenAPIV3_1.SchemaObject>;
 
 const loginProperties = {
   ...tokenProperties,
-  user: { $ref: "#/components/schemas/User" },
+  user: { $ref: "#/components/schemas/User" }
 } satisfies Record<keyof LoginResult, OpenAPIV3_1.SchemaObject | OpenAPIV3_1.ReferenceObject>;
 
 // Used by refresh and logout
@@ -24,8 +24,8 @@ const refreshTokenBody: OpenAPIV3_1.RequestBodyObject = {
   content: jsonContent({
     type: "object",
     required: ["refresh_token"],
-    properties: { refresh_token: { type: "string" } },
-  }),
+    properties: { refresh_token: { type: "string" } }
+  })
 };
 
 export const authPaths: DocsPaths = {
@@ -38,15 +38,15 @@ export const authPaths: DocsPaths = {
         required: true,
         content: jsonContent(
           { type: "object", required: Object.keys(registerProperties), properties: registerProperties },
-          { email: "ana@example.com", password: "at-least-8-characters", name: "Ana" },
-        ),
+          { email: "ana@example.com", password: "at-least-8-characters", name: "Ana" }
+        )
       },
       responses: {
         201: { description: "Account created", content: jsonContent({ $ref: "#/components/schemas/User" }) },
         400: errorResponse("Invalid data"),
-        409: errorResponse("Email is already registered"),
-      },
-    },
+        409: errorResponse("Email is already registered")
+      }
+    }
   },
   "/auth/login": {
     post: {
@@ -59,20 +59,20 @@ export const authPaths: DocsPaths = {
           {
             type: "object",
             required: ["email", "password"],
-            properties: { email: registerProperties.email, password: { type: "string" } },
+            properties: { email: registerProperties.email, password: { type: "string" } }
           },
-          { email: "ana@example.com", password: "at-least-8-characters" },
-        ),
+          { email: "ana@example.com", password: "at-least-8-characters" }
+        )
       },
       responses: {
         200: {
           description: "Logged in",
-          content: jsonContent({ type: "object", required: Object.keys(loginProperties), properties: loginProperties }),
+          content: jsonContent({ type: "object", required: Object.keys(loginProperties), properties: loginProperties })
         },
         400: errorResponse("Invalid data"),
-        401: errorResponse("Invalid email or password"),
-      },
-    },
+        401: errorResponse("Invalid email or password")
+      }
+    }
   },
   "/auth/refresh": {
     post: {
@@ -83,12 +83,12 @@ export const authPaths: DocsPaths = {
       responses: {
         200: {
           description: "New tokens, save both",
-          content: jsonContent({ type: "object", required: Object.keys(tokenProperties), properties: tokenProperties }),
+          content: jsonContent({ type: "object", required: Object.keys(tokenProperties), properties: tokenProperties })
         },
         400: errorResponse("Invalid data"),
-        401: errorResponse("Invalid or expired refresh token"),
-      },
-    },
+        401: errorResponse("Invalid or expired refresh token")
+      }
+    }
   },
   "/auth/logout": {
     post: {
@@ -98,8 +98,8 @@ export const authPaths: DocsPaths = {
       requestBody: refreshTokenBody,
       responses: {
         204: { description: "Done, even if the token was not valid" },
-        400: errorResponse("Invalid data"),
-      },
-    },
-  },
+        400: errorResponse("Invalid data")
+      }
+    }
+  }
 };
